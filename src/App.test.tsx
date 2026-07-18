@@ -78,6 +78,27 @@ describe('App', () => {
     expect(await loadDraft()).toBeNull();
   });
 
+  it('reaches the About & Privacy page from landing and Back returns to landing', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(
+      await screen.findByRole('button', { name: /about & privacy/i }),
+    );
+
+    // About content is shown.
+    expect(
+      await screen.findByRole('heading', { name: /about & privacy/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/only on this device/i)).toBeInTheDocument();
+
+    // Back returns to the landing screen.
+    await user.click(screen.getByRole('button', { name: /^back$/i }));
+    expect(
+      await screen.findByRole('button', { name: /get started/i }),
+    ).toBeInTheDocument();
+  });
+
   it('install guide copies the SAME text the block screen currently shows', async () => {
     await saveVault(sampleVault);
     const user = userEvent.setup();

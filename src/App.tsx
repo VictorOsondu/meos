@@ -8,24 +8,39 @@ import {
 import { Onboarding } from './onboarding/Onboarding';
 import { Landing } from './landing/Landing';
 import { BlockScreen } from './block/BlockScreen';
+import { About } from './pages/About';
 import { InstallGuide } from './block/InstallGuide';
 import { VaultReview } from './vault/VaultReview';
 import { generateContextBlock } from './vault/generateContextBlock';
 import { downloadVaultMarkdown } from './vault/downloadVault';
 import { downloadBackup, readBackupFile } from './vault/backupIo';
 
-type Screen = 'loading' | 'landing' | 'onboarding' | 'edit' | 'block';
+type Screen = 'loading' | 'landing' | 'onboarding' | 'edit' | 'block' | 'about';
+
+function AboutLink({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="text-sm font-medium text-slate-400 underline underline-offset-2 transition hover:text-slate-600"
+    >
+      About &amp; Privacy
+    </button>
+  );
+}
 
 function BlockView({
   vault,
   onStartOver,
   onEdit,
   onRestore,
+  onAbout,
 }: {
   vault: Vault;
   onStartOver: () => void;
   onEdit: () => void;
   onRestore: (vault: Vault) => void;
+  onAbout: () => void;
 }) {
   const [options, setOptions] = useState<BlockOptions>({
     voice: 'first-person',
@@ -118,14 +133,24 @@ function BlockView({
           )}
         </div>
       </section>
+
+      <footer className="mx-auto flex w-full max-w-2xl justify-center px-4 pb-12">
+        <AboutLink onClick={onAbout} />
+      </footer>
     </div>
   );
 }
 
 function App() {
   const [screen, setScreen] = useState<Screen>('loading');
+  const [beforeAbout, setBeforeAbout] = useState<Screen>('landing');
   const [vault, setVault] = useState<Vault | null>(null);
   const [draft, setDraft] = useState<OnboardingDraft | null>(null);
+
+  function openAbout(from: Screen) {
+    setBeforeAbout(from);
+    setScreen('about');
+  }
 
   useEffect(() => {
     let active = true;
@@ -206,6 +231,10 @@ function App() {
     return <Onboarding initial={vault} onComplete={handleComplete} />;
   }
 
+  if (screen === 'about') {
+    return <About onBack={() => setScreen(beforeAbout)} />;
+  }
+
   if (screen === 'block' && vault) {
     return (
       <BlockView
@@ -213,11 +242,19 @@ function App() {
         onStartOver={handleStartOver}
         onEdit={() => setScreen('edit')}
         onRestore={handleRestore}
+        onAbout={() => openAbout('block')}
       />
     );
   }
 
-  return <Landing onGetStarted={() => setScreen('onboarding')} />;
+  return (
+    <div className="relative">
+      <Landing onGetStarted={() => setScreen('onboarding')} />
+      <footer className="flex justify-center bg-slate-50 pb-10">
+        <AboutLink onClick={() => openAbout('landing')} />
+      </footer>
+    </div>
+  );
 }
 
 export default App;
