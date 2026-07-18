@@ -17,6 +17,9 @@ export interface Vault {
   updatedAt: number;            // set by caller; never call Date.now inside pure fns
 }
 
+// In-progress onboarding answers, persisted so an interrupted user can resume.
+export type OnboardingDraft = Omit<Vault, 'updatedAt'>;
+
 export interface BlockOptions {
   voice: 'first-person' | 'third-person';
   length: 'compact' | 'standard' | 'detailed';

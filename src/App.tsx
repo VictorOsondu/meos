@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { BlockOptions, Vault } from './vault/types';
-import { clearVault, loadVault, saveVault } from './vault/store';
+import type { OnboardingDraft } from './vault/types';
+import {
+  clearVault, loadVault, saveVault,
+  saveDraft, loadDraft, clearDraft,
+} from './vault/store';
 import { Onboarding } from './onboarding/Onboarding';
 import { Landing } from './landing/Landing';
 import { BlockScreen } from './block/BlockScreen';
@@ -121,14 +125,23 @@ function BlockView({
 function App() {
   const [screen, setScreen] = useState<Screen>('loading');
   const [vault, setVault] = useState<Vault | null>(null);
+  const [draft, setDraft] = useState<OnboardingDraft | null>(null);
 
   useEffect(() => {
     let active = true;
-    loadVault().then((saved) => {
-      if (!active) return;
+    loadVault().then(async (saved) => {
       if (saved) {
+        if (!active) return;
         setVault(saved);
         setScreen('block');
+        return;
+      }
+      // No vault: resume an in-progress onboarding draft if one exists.
+      const savedDraft = await loadDraft();
+      if (!active) return;
+      if (savedDraft) {
+        setDraft(savedDraft);
+        setScreen('onboarding');
       } else {
         setScreen('landing');
       }
@@ -142,6 +155,8 @@ function App() {
   async function handleComplete(partial: Omit<Vault, 'updatedAt'>) {
     const full: Vault = { ...partial, updatedAt: Date.now() };
     await saveVault(full);
+    await clearDraft();
+    setDraft(null);
     setVault(full);
     setScreen('block');
   }
@@ -154,7 +169,9 @@ function App() {
 
   async function handleStartOver() {
     await clearVault();
+    await clearDraft();
     setVault(null);
+    setDraft(null);
     setScreen('landing');
   }
 
@@ -167,7 +184,22 @@ function App() {
   }
 
   if (screen === 'onboarding') {
-    return <Onboarding onComplete={handleComplete} />;
+    return (
+      <>
+        {draft && (
+          <p className="fixed inset-x-0 top-0 z-10 bg-slate-50 py-2 text-center text-sm text-slate-500">
+            Welcome back — we saved your progress.
+          </p>
+        )}
+        <Onboarding
+          onComplete={handleComplete}
+          initial={draft ?? undefined}
+          onDraftChange={(d) => {
+            void saveDraft(d);
+          }}
+        />
+      </>
+    );
   }
 
   if (screen === 'edit' && vault) {

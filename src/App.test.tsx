@@ -2,7 +2,9 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import App from './App';
-import { clearVault, saveVault } from './vault/store';
+import {
+  clearVault, saveVault, saveDraft, clearDraft, loadDraft,
+} from './vault/store';
 import type { Vault } from './vault/types';
 
 const sampleVault: Vault = {
@@ -17,6 +19,7 @@ const sampleVault: Vault = {
 describe('App', () => {
   beforeEach(async () => {
     await clearVault();
+    await clearDraft();
   });
 
   it('shows the landing screen with a Get started affordance when no vault is saved', async () => {
@@ -36,6 +39,43 @@ describe('App', () => {
     ).toBeInTheDocument();
     const block = await screen.findByLabelText('Context Block');
     expect((block as HTMLTextAreaElement).value).toContain('Ada Lovelace');
+  });
+
+  it('resumes onboarding from a saved draft (name pre-filled) when no vault exists', async () => {
+    await saveDraft({
+      name: 'Maria',
+      doing: 'bookkeeper',
+      people: [],
+      workingOn: '',
+      styles: [],
+    });
+    render(<App />);
+
+    const input = (await screen.findByDisplayValue('Maria')) as HTMLInputElement;
+    expect(input.value).toBe('Maria');
+  });
+
+  it('clears the draft when onboarding completes', async () => {
+    await saveDraft({
+      name: 'Maria',
+      doing: '',
+      people: [],
+      workingOn: '',
+      styles: [],
+    });
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Resumes at Q1 with the draft's name; walk to the checkpoint and finish.
+    await screen.findByDisplayValue('Maria');
+    for (let i = 0; i < 5; i++) {
+      await user.click(await screen.findByRole('button', { name: /next/i }));
+    }
+    await user.click(await screen.findByRole('button', { name: /^finish$/i }));
+
+    // Vault is now saved and the draft is gone.
+    await screen.findByRole('heading', { name: /your context block/i });
+    expect(await loadDraft()).toBeNull();
   });
 
   it('install guide copies the SAME text the block screen currently shows', async () => {

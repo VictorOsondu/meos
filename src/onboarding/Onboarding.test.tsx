@@ -164,6 +164,20 @@ describe('Onboarding', () => {
     expect(payload.goals).toBe('grow to 6 clients');
   });
 
+  it('calls onDraftChange with collected answers on step advance', async () => {
+    const user = userEvent.setup();
+    const onDraftChange = vi.fn();
+    render(<Onboarding onComplete={vi.fn()} onDraftChange={onDraftChange} />);
+
+    await user.type(screen.getByRole('textbox'), 'Maria');
+    await user.click(screen.getByRole('button', { name: /next/i }));
+
+    expect(onDraftChange).toHaveBeenCalled();
+    expect(onDraftChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: 'Maria' }),
+    );
+  });
+
   it('hydrates the first question from initial answers', () => {
     render(
       <Onboarding

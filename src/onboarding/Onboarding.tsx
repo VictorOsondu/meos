@@ -1,10 +1,13 @@
 import { useState } from 'react';
-import type { CommStyle, Person, Vault } from '../vault/types';
+import type { CommStyle, OnboardingDraft, Person, Vault } from '../vault/types';
 import { questions, sessionLabels, styleOptions } from './questions';
 
 interface OnboardingProps {
   onComplete: (vault: Omit<Vault, 'updatedAt'>) => void;
   initial?: Omit<Vault, 'updatedAt'>;
+  // Called on each step advance with the answers collected so far, so the host
+  // can persist an in-progress draft. Kept as DI so the component stays pure.
+  onDraftChange?: (draft: OnboardingDraft) => void;
 }
 
 const session1 = questions.filter((q) => q.session === 1);
@@ -15,7 +18,7 @@ const fullQuestions = questions;
 // After Session 1's last question we pause on a checkpoint screen (index === session1.length).
 const CHECKPOINT_INDEX = session1.length;
 
-export function Onboarding({ onComplete, initial }: OnboardingProps) {
+export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingProps) {
   const [step, setStep] = useState(0);
 
   const [name, setName] = useState(initial?.name ?? '');
@@ -47,8 +50,8 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
   // the checkpoint slot, so the last question sits at index fullQuestions.length.
   const isLastQuestion = step === fullQuestions.length;
 
-  function complete() {
-    const payload: Omit<Vault, 'updatedAt'> = {
+  function collect(): OnboardingDraft {
+    const payload: OnboardingDraft = {
       name,
       doing,
       people,
@@ -63,7 +66,11 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
     if (r) payload.rightNow = r;
     if (b) payload.boundaries = b;
     if (v) payload.values = v;
-    onComplete(payload);
+    return payload;
+  }
+
+  function complete() {
+    onComplete(collect());
   }
 
   function goNext() {
@@ -71,6 +78,7 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
       complete();
       return;
     }
+    onDraftChange?.(collect());
     setStep((s) => s + 1);
   }
 
@@ -86,6 +94,7 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
   }
 
   function keepGoing() {
+    onDraftChange?.(collect());
     setStep(CHECKPOINT_INDEX + 1);
   }
 
