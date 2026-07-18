@@ -56,8 +56,12 @@ function BlockView({
       const restored = await readBackupFile(file);
       setRestoreError(null);
       onRestore(restored);
-    } catch {
-      setRestoreError("That doesn't look like a Context Vault backup.");
+    } catch (err) {
+      setRestoreError(
+        err instanceof Error
+          ? err.message
+          : "That doesn't look like a Context Vault backup.",
+      );
     }
   }
 
@@ -95,20 +99,21 @@ function BlockView({
         </div>
       </header>
 
-      <VaultReview vault={vault} onEdit={onEdit} embedded />
+      <main>
+        <VaultReview vault={vault} onEdit={onEdit} embedded />
 
-      <BlockScreen
-        vault={vault}
-        options={options}
-        onOptionsChange={setOptions}
-        embedded
-      />
+        <BlockScreen
+          vault={vault}
+          options={options}
+          onOptionsChange={setOptions}
+          embedded
+        />
 
-      <div className="mx-auto w-full max-w-2xl px-4 sm:px-6">
-        <InstallGuide blockText={blockText} />
-      </div>
+        <div className="mx-auto w-full max-w-2xl px-4 sm:px-6">
+          <InstallGuide blockText={blockText} />
+        </div>
 
-      <section className="mx-auto w-full max-w-2xl px-4 pb-16 pt-8 sm:px-6">
+        <section className="mx-auto w-full max-w-2xl px-4 pb-16 pt-8 sm:px-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="text-sm font-semibold text-slate-900">Your data</h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -137,7 +142,8 @@ function BlockView({
             <p className="mt-3 text-sm text-rose-600">{restoreError}</p>
           )}
         </div>
-      </section>
+        </section>
+      </main>
 
       <footer className="mx-auto flex w-full max-w-2xl justify-center px-4 pb-12">
         <AboutLink onClick={onAbout} />
@@ -193,6 +199,8 @@ function App() {
 
   async function handleRestore(restored: Vault) {
     await saveVault(restored);
+    await clearDraft();
+    setDraft(null);
     setVault(restored);
     setScreen('block');
   }

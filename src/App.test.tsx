@@ -99,6 +99,55 @@ describe('App', () => {
     ).toBeInTheDocument();
   });
 
+  it('opens About from the block screen and Back returns to the block screen', async () => {
+    await saveVault(sampleVault);
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Booted into the block screen.
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    await user.click(
+      await screen.findByRole('button', { name: /about & privacy/i }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: /about & privacy/i }),
+    ).toBeInTheDocument();
+
+    // Back returns to the block screen, not the landing screen.
+    await user.click(screen.getByRole('button', { name: /^back$/i }));
+    expect(
+      await screen.findByRole('heading', { name: /your context block/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /get started/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('Start over clears the onboarding draft', async () => {
+    await saveVault(sampleVault);
+    await saveDraft({
+      name: 'Maria',
+      doing: '',
+      people: [],
+      workingOn: '',
+      styles: [],
+    });
+    const user = userEvent.setup();
+    render(<App />);
+
+    // Booted into the block screen.
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    await user.click(screen.getByRole('button', { name: /start over/i }));
+
+    // Lands on the landing screen and the draft is gone.
+    expect(
+      await screen.findByRole('button', { name: /get started/i }),
+    ).toBeInTheDocument();
+    expect(await loadDraft()).toBeNull();
+  });
+
   it('install guide copies the SAME text the block screen currently shows', async () => {
     await saveVault(sampleVault);
     const user = userEvent.setup();
