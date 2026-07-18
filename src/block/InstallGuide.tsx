@@ -20,9 +20,9 @@ export function InstallGuide({ blockText }: InstallGuideProps) {
   }
 
   const pill =
-    'rounded-full px-5 py-2.5 text-sm font-medium transition shadow-sm';
-  const pillActive = 'bg-indigo-500 text-white';
-  const pillIdle = 'bg-white text-slate-700 hover:bg-slate-100';
+    'inline-flex min-h-11 items-center rounded-full border px-5 py-2.5 text-sm font-medium transition shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2';
+  const pillActive = 'border-indigo-500 bg-indigo-500 font-semibold text-white';
+  const pillIdle = 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100';
 
   return (
     <section className="mt-12">
@@ -65,7 +65,7 @@ export function InstallGuide({ blockText }: InstallGuideProps) {
         <button
           type="button"
           onClick={copy}
-          className="rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+          className="min-h-11 rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
         >
           Copy Context Block
         </button>

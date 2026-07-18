@@ -3,6 +3,9 @@ import type { CommStyle, Vault } from './types';
 interface VaultReviewProps {
   vault: Vault;
   onEdit: (section: string) => void;
+  // When composed inside another page (BlockView), drop the full-viewport
+  // wrapper/centering and demote the heading so the page reads as one flow.
+  embedded?: boolean;
 }
 
 const styleLabels: Record<CommStyle, string> = {
@@ -18,21 +21,23 @@ interface CardProps {
   section: string;
   title: string;
   onEdit: (section: string) => void;
+  headingLevel?: 'h2' | 'h3';
   children: React.ReactNode;
 }
 
-function Card({ section, title, onEdit, children }: CardProps) {
+function Card({ section, title, onEdit, headingLevel = 'h2', children }: CardProps) {
+  const Heading = headingLevel;
   return (
     <section
       aria-label={title}
       className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm"
     >
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+        <Heading className="text-lg font-semibold text-slate-900">{title}</Heading>
         <button
           type="button"
           onClick={() => onEdit(section)}
-          className="rounded-full px-4 py-1.5 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50"
+          className="rounded-full px-4 py-1.5 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
         >
           Edit
         </button>
@@ -42,17 +47,23 @@ function Card({ section, title, onEdit, children }: CardProps) {
   );
 }
 
-export function VaultReview({ vault, onEdit }: VaultReviewProps) {
+export function VaultReview({ vault, onEdit, embedded = false }: VaultReviewProps) {
+  const cardHeading = embedded ? 'h3' : 'h2';
+  const Wrapper = embedded ? 'section' : 'main';
+  const wrapperClass = embedded
+    ? 'flex justify-center px-4 pt-8 text-slate-900 sm:px-6'
+    : 'flex min-h-screen justify-center bg-slate-50 px-4 py-12 text-slate-900 sm:px-6';
+  const Heading = embedded ? 'h2' : 'h1';
   return (
-    <main className="flex min-h-screen justify-center bg-slate-50 px-4 py-12 text-slate-900">
+    <Wrapper className={wrapperClass}>
       <div className="w-full max-w-xl">
-        <h1 className="mb-8 text-2xl font-semibold leading-snug text-slate-900 sm:text-3xl">
+        <Heading className="mb-8 text-2xl font-semibold leading-snug text-slate-900 sm:text-3xl">
           Here's what I know about you so far
-        </h1>
+        </Heading>
 
         <div className="flex flex-col gap-4">
           {(vault.name.trim() || vault.doing.trim()) && (
-            <Card section="me" title="Me" onEdit={onEdit}>
+            <Card section="me" title="Me" onEdit={onEdit} headingLevel={cardHeading}>
               {vault.name.trim() && (
                 <p className="font-medium text-slate-900">{vault.name}</p>
               )}
@@ -61,7 +72,7 @@ export function VaultReview({ vault, onEdit }: VaultReviewProps) {
           )}
 
           {vault.people.length > 0 && (
-            <Card section="people" title="My people" onEdit={onEdit}>
+            <Card section="people" title="My people" onEdit={onEdit} headingLevel={cardHeading}>
               <ul className="flex flex-col gap-1">
                 {vault.people.map((p, i) => (
                   <li key={`${p.name}-${i}`}>
@@ -78,6 +89,7 @@ export function VaultReview({ vault, onEdit }: VaultReviewProps) {
               section="workingOn"
               title="What I'm working toward"
               onEdit={onEdit}
+              headingLevel={cardHeading}
             >
               {vault.workingOn.trim() && <p>{vault.workingOn}</p>}
               {vault.goals?.trim() && (
@@ -87,13 +99,13 @@ export function VaultReview({ vault, onEdit }: VaultReviewProps) {
           )}
 
           {vault.rightNow?.trim() && (
-            <Card section="rightNow" title="Right now" onEdit={onEdit}>
+            <Card section="rightNow" title="Right now" onEdit={onEdit} headingLevel={cardHeading}>
               <p>{vault.rightNow}</p>
             </Card>
           )}
 
           {vault.styles.length > 0 && (
-            <Card section="style" title="My style" onEdit={onEdit}>
+            <Card section="style" title="My style" onEdit={onEdit} headingLevel={cardHeading}>
               <ul className="flex flex-wrap gap-2">
                 {vault.styles.map((s) => (
                   <li
@@ -108,18 +120,18 @@ export function VaultReview({ vault, onEdit }: VaultReviewProps) {
           )}
 
           {vault.boundaries?.trim() && (
-            <Card section="boundaries" title="My boundaries" onEdit={onEdit}>
+            <Card section="boundaries" title="My boundaries" onEdit={onEdit} headingLevel={cardHeading}>
               <p>{vault.boundaries}</p>
             </Card>
           )}
 
           {vault.values?.trim() && (
-            <Card section="values" title="What matters to me" onEdit={onEdit}>
+            <Card section="values" title="What matters to me" onEdit={onEdit} headingLevel={cardHeading}>
               <p>{vault.values}</p>
             </Card>
           )}
         </div>
       </div>
-    </main>
+    </Wrapper>
   );
 }

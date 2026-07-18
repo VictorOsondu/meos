@@ -5,11 +5,11 @@ interface AboutProps {
 export function About({ onBack }: AboutProps) {
   return (
     <main className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto w-full max-w-xl px-6 py-16">
+      <div className="mx-auto w-full max-w-xl px-4 py-16 sm:px-6">
         <button
           type="button"
           onClick={onBack}
-          className="mb-10 rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+          className="mb-10 min-h-11 rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
         >
           Back
         </button>
@@ -62,7 +62,7 @@ export function About({ onBack }: AboutProps) {
               href="https://github.com/danielmiessler/LifeOS"
               target="_blank"
               rel="noreferrer"
-              className="font-medium text-indigo-600 underline underline-offset-2 transition hover:text-indigo-500"
+              className="rounded font-medium text-indigo-600 underline underline-offset-2 transition hover:text-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               LifeOS project
             </a>{' '}

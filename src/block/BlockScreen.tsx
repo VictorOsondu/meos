@@ -6,6 +6,9 @@ interface BlockScreenProps {
   vault: Vault;
   options: BlockOptions;
   onOptionsChange: (options: BlockOptions) => void;
+  // When composed inside another page (BlockView), drop the full-viewport
+  // wrapper/centering and demote the heading so the page reads as one flow.
+  embedded?: boolean;
 }
 
 const voiceOptions: { value: BlockOptions['voice']; label: string }[] = [
@@ -25,6 +28,7 @@ export function BlockScreen({
   vault,
   options,
   onOptionsChange,
+  embedded = false,
 }: BlockScreenProps) {
   const [copied, setCopied] = useState(false);
 
@@ -38,16 +42,22 @@ export function BlockScreen({
   }
 
   const pill =
-    'rounded-full px-5 py-2.5 text-sm font-medium transition shadow-sm';
-  const pillActive = 'bg-indigo-500 text-white';
-  const pillIdle = 'bg-white text-slate-700 hover:bg-slate-100';
+    'inline-flex min-h-11 items-center rounded-full border px-5 py-2.5 text-sm font-medium transition shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2';
+  const pillActive = 'border-indigo-500 bg-indigo-500 font-semibold text-white';
+  const pillIdle = 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100';
+
+  const Wrapper = embedded ? 'section' : 'main';
+  const wrapperClass = embedded
+    ? 'flex justify-center px-4 pt-8 text-slate-900 sm:px-6'
+    : 'flex min-h-screen justify-center bg-slate-50 px-4 py-12 text-slate-900 sm:px-6';
+  const Heading = embedded ? 'h2' : 'h1';
 
   return (
-    <main className="flex min-h-screen justify-center bg-slate-50 px-4 py-12 text-slate-900">
+    <Wrapper className={wrapperClass}>
       <div className="w-full max-w-2xl">
-        <h1 className="text-2xl font-semibold leading-snug text-slate-900 sm:text-3xl">
+        <Heading className="text-2xl font-semibold leading-snug text-slate-900 sm:text-3xl">
           Your Context Block
-        </h1>
+        </Heading>
         <p className="mt-3 text-base text-slate-500">
           Copy this into your AI. It teaches it who you are.
         </p>
@@ -137,13 +147,13 @@ export function BlockScreen({
             <button
               type="button"
               onClick={copy}
-              className="rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="min-h-11 rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               Copy
             </button>
           </div>
         </div>
       </div>
-    </main>
+    </Wrapper>
   );
 }

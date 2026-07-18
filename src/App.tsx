@@ -22,7 +22,7 @@ function AboutLink({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       onClick={onClick}
-      className="text-sm font-medium text-slate-400 underline underline-offset-2 transition hover:text-slate-600"
+      className="rounded text-sm font-medium text-slate-400 underline underline-offset-2 transition hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
     >
       About &amp; Privacy
     </button>
@@ -63,48 +63,52 @@ function BlockView({
 
   const blockText = generateContextBlock(vault, options);
 
+  const headerBtn =
+    'min-h-11 rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2';
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="mx-auto flex w-full max-w-2xl items-center justify-between px-4 pt-8">
-        <span className="text-lg font-semibold">Context Vault</span>
-        <div className="flex items-center gap-2">
+      <header className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-3 px-4 pt-8 sm:px-6">
+        <h1 className="text-lg font-semibold">Context Vault</h1>
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={onEdit}
-            className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+            className={headerBtn}
           >
             Edit or add answers
           </button>
           <button
             type="button"
             onClick={() => downloadVaultMarkdown(vault)}
-            className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+            className={headerBtn}
           >
             Download as text
           </button>
           <button
             type="button"
             onClick={onStartOver}
-            className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+            className={headerBtn}
           >
             Start over
           </button>
         </div>
       </header>
 
-      <VaultReview vault={vault} onEdit={onEdit} />
+      <VaultReview vault={vault} onEdit={onEdit} embedded />
 
       <BlockScreen
         vault={vault}
         options={options}
         onOptionsChange={setOptions}
+        embedded
       />
 
-      <div className="mx-auto w-full max-w-2xl px-4">
+      <div className="mx-auto w-full max-w-2xl px-4 sm:px-6">
         <InstallGuide blockText={blockText} />
       </div>
 
-      <section className="mx-auto w-full max-w-2xl px-4 pb-16 pt-8">
+      <section className="mx-auto w-full max-w-2xl px-4 pb-16 pt-8 sm:px-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
           <h2 className="text-sm font-semibold text-slate-900">Your data</h2>
           <p className="mt-1 text-sm text-slate-500">
@@ -114,16 +118,17 @@ function BlockView({
             <button
               type="button"
               onClick={() => downloadBackup(vault)}
-              className="rounded-full bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+              className="inline-flex min-h-11 items-center rounded-full bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               Back up (JSON)
             </button>
-            <label className="cursor-pointer rounded-full border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100">
+            <label className="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 focus-within:outline-none focus-within:ring-2 focus-within:ring-indigo-500 focus-within:ring-offset-2">
               Restore from backup
               <input
                 type="file"
                 accept=".json,application/json"
                 onChange={handleRestoreFile}
+                aria-label="Restore vault from a backup JSON file"
                 className="sr-only"
               />
             </label>

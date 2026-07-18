@@ -10,9 +10,9 @@ const steps = [
 
 export function Landing({ onGetStarted }: LandingProps) {
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-10 bg-slate-50 px-6 py-16 text-center text-slate-900">
-      <div className="flex max-w-2xl flex-col items-center gap-6">
-        <h1 className="text-5xl font-bold leading-tight tracking-tight sm:text-6xl">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-10 bg-slate-50 px-4 py-16 text-center text-slate-900 sm:px-6">
+      <div className="flex w-full max-w-2xl flex-col items-center gap-6">
+        <h1 className="text-4xl font-bold leading-tight tracking-tight sm:text-6xl">
           Your AI finally gets you.
         </h1>
         <p className="max-w-xl text-lg leading-relaxed text-slate-600 sm:text-xl">
@@ -28,7 +28,7 @@ export function Landing({ onGetStarted }: LandingProps) {
         <button
           type="button"
           onClick={onGetStarted}
-          className="mt-2 rounded-full bg-indigo-600 px-10 py-4 text-lg font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+          className="mt-2 min-h-11 rounded-full bg-indigo-600 px-10 py-4 text-lg font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
         >
           Get started
         </button>

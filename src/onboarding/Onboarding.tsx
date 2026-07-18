@@ -141,7 +141,7 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
   // ---- Checkpoint screen ----
   if (atCheckpoint) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 text-slate-900">
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 text-slate-900 sm:px-6">
         <div className="w-full max-w-xl text-center">
           <h1 className="text-2xl font-semibold leading-snug text-slate-900 sm:text-3xl">
             That's enough to make your AI personal.
@@ -155,14 +155,14 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
             <button
               type="button"
               onClick={finishAtCheckpoint}
-              className="rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="min-h-11 rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               Finish
             </button>
             <button
               type="button"
               onClick={keepGoing}
-              className="rounded-full px-6 py-3 text-base font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-800"
+              className="min-h-11 rounded-full px-6 py-3 text-base font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               Keep going (optional)
             </button>
@@ -171,7 +171,7 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
             <button
               type="button"
               onClick={goBack}
-              className="rounded-full px-6 py-3 text-sm font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+              className="min-h-11 rounded-full px-6 py-3 text-sm font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               Back
             </button>
@@ -283,7 +283,7 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
               <button
                 type="button"
                 onClick={addPerson}
-                className="mt-3 rounded-full border border-indigo-200 bg-indigo-50 px-5 py-2.5 text-base font-medium text-indigo-700 transition hover:bg-indigo-100"
+                className="mt-3 inline-flex min-h-11 items-center rounded-full border border-indigo-200 bg-indigo-50 px-5 py-2.5 text-base font-medium text-indigo-700 transition hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
               >
                 Add person
               </button>
@@ -305,7 +305,7 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
                         type="button"
                         onClick={() => removePerson(i)}
                         aria-label={`Remove ${p.name}`}
-                        className="rounded-full px-3 py-1 text-sm font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+                        className="rounded-full px-3 py-1 text-sm font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
                       >
                         Remove
                       </button>
@@ -326,10 +326,10 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
                     type="button"
                     aria-pressed={active}
                     onClick={() => toggleStyle(opt.value)}
-                    className={`rounded-full px-5 py-3 text-base font-medium transition ${
+                    className={`inline-flex min-h-11 items-center rounded-full border px-5 py-3 text-base font-medium shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 ${
                       active
-                        ? 'bg-indigo-500 text-white shadow-sm'
-                        : 'bg-white text-slate-700 shadow-sm hover:bg-slate-100'
+                        ? 'border-indigo-500 bg-indigo-500 font-semibold text-white'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
                     }`}
                   >
                     {opt.label}
@@ -346,7 +346,7 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
             <button
               type="button"
               onClick={goBack}
-              className="rounded-full px-6 py-3 text-base font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
+              className="min-h-11 rounded-full px-6 py-3 text-base font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               Back
             </button>
@@ -355,7 +355,7 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
             <button
               type="button"
               onClick={goNext}
-              className="rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+              className="min-h-11 rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
               {primaryLabel}
             </button>
