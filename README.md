@@ -1,32 +1,34 @@
-# React + TypeScript + Vite
+# Context Vault
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Context Vault is a free, local-first web app. Answer a few friendly questions and get a personal "Context Block" you can paste into ChatGPT, Claude, Gemini, or any AI so it actually understands your life. Your data stays on your device — nothing is sent to a server.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev      # start the dev server
+npm run build    # build for production (outputs to dist/)
+npm run preview  # preview the production build
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Node 20.19+ is recommended.
+
+## How it works
+
+1. **Talk** — answer a few short questions about yourself.
+2. **Copy** — grab your generated Context Block.
+3. **Done** — paste it into any AI so it knows who you are.
+
+## Privacy
+
+Your vault is stored on-device in the browser (IndexedDB). No accounts, no backend, no telemetry.
+
+## Tech
+
+Vite, React, TypeScript, Tailwind v4, Vitest.
+
+## Tests
+
+```bash
+npm run test:run
+```
