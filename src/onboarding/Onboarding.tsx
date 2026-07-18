@@ -1,11 +1,19 @@
 import { useState } from 'react';
 import type { CommStyle, Person, Vault } from '../vault/types';
-import { questions, styleOptions } from './questions';
+import { questions, sessionLabels, styleOptions } from './questions';
 
 interface OnboardingProps {
   onComplete: (vault: Omit<Vault, 'updatedAt'>) => void;
   initial?: Omit<Vault, 'updatedAt'>;
 }
+
+const session1 = questions.filter((q) => q.session === 1);
+const laterQuestions = questions.filter((q) => q.session !== 1);
+// Full ordered walk once the user opts to keep going.
+const fullQuestions = questions;
+
+// After Session 1's last question we pause on a checkpoint screen (index === session1.length).
+const CHECKPOINT_INDEX = session1.length;
 
 export function Onboarding({ onComplete, initial }: OnboardingProps) {
   const [step, setStep] = useState(0);
@@ -15,17 +23,50 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
   const [people, setPeople] = useState<Person[]>(initial?.people ?? []);
   const [workingOn, setWorkingOn] = useState(initial?.workingOn ?? '');
   const [styles, setStyles] = useState<CommStyle[]>(initial?.styles ?? []);
+  const [goals, setGoals] = useState(initial?.goals ?? '');
+  const [rightNow, setRightNow] = useState(initial?.rightNow ?? '');
+  const [boundaries, setBoundaries] = useState(initial?.boundaries ?? '');
+  const [values, setValues] = useState(initial?.values ?? '');
 
   // Draft inputs for the people step.
   const [personName, setPersonName] = useState('');
   const [personWho, setPersonWho] = useState('');
 
-  const question = questions[step];
-  const isLast = step === questions.length - 1;
+  const atCheckpoint = step === CHECKPOINT_INDEX;
+
+  // Before the checkpoint we walk session 1; after, we walk the full list
+  // continuing from where session 1 left off (indices shift by 1 for the
+  // checkpoint slot).
+  const question = atCheckpoint
+    ? undefined
+    : step < CHECKPOINT_INDEX
+      ? session1[step]
+      : fullQuestions[step - 1];
+
+  const isLastQuestion = step === fullQuestions.length; // last real step index (walk length + 1 checkpoint)
+
+  function complete() {
+    const payload: Omit<Vault, 'updatedAt'> = {
+      name,
+      doing,
+      people,
+      workingOn,
+      styles,
+    };
+    const g = goals.trim();
+    const r = rightNow.trim();
+    const b = boundaries.trim();
+    const v = values.trim();
+    if (g) payload.goals = g;
+    if (r) payload.rightNow = r;
+    if (b) payload.boundaries = b;
+    if (v) payload.values = v;
+    onComplete(payload);
+  }
 
   function goNext() {
-    if (isLast) {
-      onComplete({ name, doing, people, workingOn, styles });
+    if (isLastQuestion) {
+      complete();
       return;
     }
     setStep((s) => s + 1);
@@ -33,6 +74,16 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
 
   function goBack() {
     setStep((s) => Math.max(0, s - 1));
+  }
+
+  function finishAtCheckpoint() {
+    // Finish with only what's collected so far (session 1). Optional
+    // fields stay blank and are omitted by complete().
+    onComplete({ name, doing, people, workingOn, styles });
+  }
+
+  function keepGoing() {
+    setStep(CHECKPOINT_INDEX + 1);
   }
 
   function addPerson() {
@@ -58,26 +109,108 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
     'text-slate-900 shadow-sm outline-none transition ' +
     'focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100';
 
+  const textareaValues: Record<string, string> = {
+    doing,
+    workingOn,
+    goals,
+    rightNow,
+    boundaries,
+    values,
+  };
+  const textareaSetters: Record<string, (v: string) => void> = {
+    doing: setDoing,
+    workingOn: setWorkingOn,
+    goals: setGoals,
+    rightNow: setRightNow,
+    boundaries: setBoundaries,
+    values: setValues,
+  };
+
+  // ---- Checkpoint screen ----
+  if (atCheckpoint) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 text-slate-900">
+        <div className="w-full max-w-xl text-center">
+          <h1 className="text-2xl font-semibold leading-snug text-slate-900 sm:text-3xl">
+            That's enough to make your AI personal.
+          </h1>
+          <p className="mt-4 text-base text-slate-500">
+            You can stop here and start using your context — or keep going to
+            add your goals, style, and boundaries. It's optional, and you can
+            always add more later.
+          </p>
+          <div className="mt-10 flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
+            <button
+              type="button"
+              onClick={finishAtCheckpoint}
+              className="rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              Finish
+            </button>
+            <button
+              type="button"
+              onClick={keepGoing}
+              className="rounded-full px-6 py-3 text-base font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-800"
+            >
+              Keep going (optional)
+            </button>
+          </div>
+          <div className="mt-8">
+            <button
+              type="button"
+              onClick={goBack}
+              className="rounded-full px-6 py-3 text-sm font-medium text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            >
+              Back
+            </button>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (!question) return null;
+
+  // Progress label + indicator.
+  const sessionQuestions = questions.filter(
+    (q) => q.session === question.session,
+  );
+  const indexInSession =
+    sessionQuestions.findIndex((q) => q.id === question.id) + 1;
+  const progressLabel =
+    question.session === 1
+      ? `Question ${step + 1} of ${session1.length}`
+      : `${sessionLabels[question.session]} — ${indexInSession} of ${sessionQuestions.length}`;
+  const primaryLabel = isLastQuestion ? 'Finish' : 'Next';
+
+  // Progress bar cells: session 1 walks its own cells; the later walk shows
+  // cells for all later questions.
+  const barQuestions = question.session === 1 ? session1 : laterQuestions;
+  const barActiveIndex =
+    question.session === 1
+      ? step
+      : laterQuestions.findIndex((q) => q.id === question.id);
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 text-slate-900">
       <div className="w-full max-w-xl">
         {/* Progress */}
         <div className="mb-8">
           <p className="mb-3 text-sm font-medium text-slate-500">
-            Question {step + 1} of {questions.length}
+            {progressLabel}
           </p>
           <div
             className="flex gap-2"
             role="progressbar"
-            aria-valuenow={step + 1}
+            aria-valuenow={barActiveIndex + 1}
             aria-valuemin={1}
-            aria-valuemax={questions.length}
+            aria-valuemax={barQuestions.length}
           >
-            {questions.map((q, i) => (
+            {barQuestions.map((q, i) => (
               <span
                 key={q.id}
                 className={`h-2 flex-1 rounded-full transition-colors ${
-                  i <= step ? 'bg-indigo-500' : 'bg-slate-200'
+                  i <= barActiveIndex ? 'bg-indigo-500' : 'bg-slate-200'
                 }`}
               />
             ))}
@@ -107,12 +240,8 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
           {question.type === 'textarea' && (
             <textarea
               aria-label={question.prompt}
-              value={question.id === 'doing' ? doing : workingOn}
-              onChange={(e) =>
-                question.id === 'doing'
-                  ? setDoing(e.target.value)
-                  : setWorkingOn(e.target.value)
-              }
+              value={textareaValues[question.id]}
+              onChange={(e) => textareaSetters[question.id](e.target.value)}
               rows={4}
               className={`${inputClass} resize-none`}
               autoFocus
@@ -216,7 +345,7 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
               onClick={goNext}
               className="rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700"
             >
-              {isLast ? 'Finish' : 'Next'}
+              {primaryLabel}
             </button>
           </div>
         </div>

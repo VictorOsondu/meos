@@ -37,7 +37,7 @@ function BlockView({
             onClick={onEdit}
             className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
           >
-            Edit answers
+            Edit or add answers
           </button>
           <button
             type="button"

@@ -30,7 +30,13 @@ describe('Onboarding', () => {
 
     // Q5 styles
     await user.click(screen.getByRole('button', { name: /short & direct/i }));
-    await user.click(screen.getByRole('button', { name: /finish/i }));
+    await user.click(screen.getByRole('button', { name: /next/i }));
+
+    // Checkpoint — finish without the optional sessions.
+    expect(
+      screen.getByRole('heading', { name: /make your ai personal/i }),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^finish$/i }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete).toHaveBeenCalledWith(
@@ -41,7 +47,10 @@ describe('Onboarding', () => {
         styles: expect.arrayContaining(['short-direct']),
       }),
     );
-    expect(onComplete.mock.calls[0][0]).not.toHaveProperty('updatedAt');
+    const payload = onComplete.mock.calls[0][0];
+    expect(payload).not.toHaveProperty('updatedAt');
+    expect(payload).not.toHaveProperty('goals');
+    expect(payload).not.toHaveProperty('values');
   });
 
   it('advancing without answering completes with empty-ish values', async () => {
@@ -49,11 +58,12 @@ describe('Onboarding', () => {
     const onComplete = vi.fn();
     render(<Onboarding onComplete={onComplete} />);
 
-    // Next always advances; all answers are optional.
-    for (let i = 0; i < 4; i++) {
+    // Next always advances; all answers are optional. 5 clicks walk Q1–Q5.
+    for (let i = 0; i < 5; i++) {
       await user.click(screen.getByRole('button', { name: /next/i }));
     }
-    await user.click(screen.getByRole('button', { name: /finish/i }));
+    // Now at the checkpoint — finish here.
+    await user.click(screen.getByRole('button', { name: /^finish$/i }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete).toHaveBeenCalledWith(
@@ -64,6 +74,65 @@ describe('Onboarding', () => {
         workingOn: '',
         styles: [],
       }),
+    );
+  });
+
+  it('Keep going collects optional fields and omits blank ones', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    render(<Onboarding onComplete={onComplete} />);
+
+    // Walk Session 1 (all skippable).
+    for (let i = 0; i < 5; i++) {
+      await user.click(screen.getByRole('button', { name: /next/i }));
+    }
+
+    // Checkpoint → keep going.
+    await user.click(screen.getByRole('button', { name: /keep going/i }));
+
+    // Session 2: goals filled, rightNow skipped.
+    await user.type(screen.getByRole('textbox'), 'Ship the thing.');
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    await user.click(screen.getByRole('button', { name: /next/i })); // skip rightNow
+
+    // Session 3: boundaries skipped, values filled.
+    await user.click(screen.getByRole('button', { name: /next/i })); // skip boundaries
+    await user.type(screen.getByRole('textbox'), 'Honesty.');
+    await user.click(screen.getByRole('button', { name: /^finish$/i }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    const payload = onComplete.mock.calls[0][0];
+    expect(payload.goals).toBe('Ship the thing.');
+    expect(payload.values).toBe('Honesty.');
+    expect(payload).not.toHaveProperty('rightNow');
+    expect(payload).not.toHaveProperty('boundaries');
+  });
+
+  it('hydrates optional fields on edit (goals visible after Keep going)', async () => {
+    const user = userEvent.setup();
+    render(
+      <Onboarding
+        onComplete={vi.fn()}
+        initial={{
+          name: 'Maria',
+          doing: '',
+          people: [],
+          workingOn: '',
+          styles: [],
+          goals: 'grow',
+        }}
+      />,
+    );
+
+    // Walk Session 1 to the checkpoint.
+    for (let i = 0; i < 5; i++) {
+      await user.click(screen.getByRole('button', { name: /next/i }));
+    }
+    await user.click(screen.getByRole('button', { name: /keep going/i }));
+
+    // Session 2 first question is goals, pre-filled from initial.
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe(
+      'grow',
     );
   });
 
