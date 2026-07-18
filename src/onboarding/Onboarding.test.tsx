@@ -178,6 +178,35 @@ describe('Onboarding', () => {
     );
   });
 
+  it('pre-fills name and doing from pasted resume text on step 0', async () => {
+    const user = userEvent.setup();
+    render(<Onboarding onComplete={vi.fn()} />);
+
+    // Reveal the import panel.
+    await user.click(
+      screen.getByRole('button', { name: /paste it to pre-fill/i }),
+    );
+
+    const textarea = screen.getByLabelText(/paste your resume or bio/i);
+    await user.type(
+      textarea,
+      'Maria Gomez{enter}Summary{enter}Experienced bookkeeper running a small local practice.',
+    );
+    await user.click(screen.getByRole('button', { name: /pre-fill from this/i }));
+
+    // Confirmation shows and the name input now holds the parsed name.
+    expect(screen.getByText(/review each answer as you go/i)).toBeInTheDocument();
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe(
+      'Maria Gomez',
+    );
+
+    // Advancing to the doing step shows the pre-filled summary.
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toContain(
+      'bookkeeper',
+    );
+  });
+
   it('hydrates the first question from initial answers', () => {
     render(
       <Onboarding

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { CommStyle, OnboardingDraft, Person, Vault } from '../vault/types';
+import { parseImportedText } from './importText';
 import { questions, sessionLabels, styleOptions } from './questions';
 
 interface OnboardingProps {
@@ -34,6 +35,38 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
   // Draft inputs for the people step.
   const [personName, setPersonName] = useState('');
   const [personWho, setPersonWho] = useState('');
+
+  // Optional "import accelerant" panel, shown only on the first (name) step.
+  const [importOpen, setImportOpen] = useState(false);
+  const [importText, setImportText] = useState('');
+  // null = untouched; 'filled' = pulled something; 'empty' = pulled nothing.
+  const [importResult, setImportResult] = useState<null | 'filled' | 'empty'>(
+    null,
+  );
+
+  function prefillFromImport() {
+    const parsed = parseImportedText(importText);
+    let got = false;
+    if (parsed.name) {
+      setName(parsed.name);
+      got = true;
+    }
+    if (parsed.doing) {
+      setDoing(parsed.doing);
+      got = true;
+    }
+    if (got) {
+      setImportOpen(false);
+      setImportResult('filled');
+    } else {
+      setImportResult('empty');
+    }
+  }
+
+  function cancelImport() {
+    setImportOpen(false);
+    setImportResult(null);
+  }
 
   const atCheckpoint = step === CHECKPOINT_INDEX;
 
@@ -247,6 +280,69 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
               className={inputClass}
               autoFocus
             />
+          )}
+
+          {/* Optional import accelerant — first (name) step only. */}
+          {step === 0 && (
+            <div className="mt-5">
+              {!importOpen && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImportOpen(true);
+                    setImportResult(null);
+                  }}
+                  className="min-h-11 rounded-full px-4 py-2 text-sm font-medium text-indigo-600 transition hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                >
+                  Have a resume or bio? Paste it to pre-fill
+                </button>
+              )}
+
+              {importOpen && (
+                <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+                  <p className="text-sm text-slate-500">
+                    Paste a resume or short bio and I'll take a best-effort
+                    guess at a couple of answers. You review and edit everything
+                    — nothing is sent anywhere.
+                  </p>
+                  <textarea
+                    aria-label="Paste your resume or bio"
+                    value={importText}
+                    onChange={(e) => setImportText(e.target.value)}
+                    rows={6}
+                    className={`${inputClass} mt-3 resize-none text-base`}
+                    autoFocus
+                  />
+                  <div className="mt-3 flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={prefillFromImport}
+                      className="min-h-11 rounded-full bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                    >
+                      Pre-fill from this
+                    </button>
+                    <button
+                      type="button"
+                      onClick={cancelImport}
+                      className="min-h-11 rounded-full px-5 py-2.5 text-sm font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {importResult === 'filled' && (
+                <p className="mt-3 text-sm text-emerald-700">
+                  Pre-filled what I could — review each answer as you go.
+                </p>
+              )}
+              {importResult === 'empty' && (
+                <p className="mt-3 text-sm text-slate-500">
+                  I couldn't pull much from that — no problem, just answer below.
+                </p>
+              )}
+            </div>
           )}
 
           {question.type === 'textarea' && (
