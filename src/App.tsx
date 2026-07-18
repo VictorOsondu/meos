@@ -11,6 +11,7 @@ import { BlockScreen } from './block/BlockScreen';
 import { About } from './pages/About';
 import { InstallGuide } from './block/InstallGuide';
 import { VaultReview } from './vault/VaultReview';
+import { IdeasSection } from './ideas/IdeasSection';
 import { generateContextBlock } from './vault/generateContextBlock';
 import { downloadVaultMarkdown } from './vault/downloadVault';
 import { downloadBackup, readBackupFile } from './vault/backupIo';
@@ -112,6 +113,8 @@ function BlockView({
         <div className="mx-auto w-full max-w-2xl px-4 sm:px-6">
           <InstallGuide blockText={blockText} />
         </div>
+
+        <IdeasSection vault={vault} />
 
         <section className="mx-auto w-full max-w-2xl px-4 pb-16 pt-8 sm:px-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-6">
