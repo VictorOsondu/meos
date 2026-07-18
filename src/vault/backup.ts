@@ -1,6 +1,6 @@
 import type { CommStyle, Person, Vault } from './types';
 
-const APP_TAG = 'context-vault';
+const APP_TAG = 'meos';
 const BACKUP_VERSION = 1;
 
 const VALID_STYLES: readonly CommStyle[] = [
@@ -33,7 +33,7 @@ export function vaultToBackupJson(vault: Vault): string {
 
 /**
  * Pure: parse + validate a backup JSON string into a clean Vault.
- * Throws a friendly Error on anything that isn't a recoverable Context Vault
+ * Throws a friendly Error on anything that isn't a recoverable MeOS
  * backup. Gently repairs safe-to-fix issues (unknown styles, malformed people).
  * Never returns a partially-invalid object.
  */
@@ -42,15 +42,15 @@ export function parseBackup(json: string): Vault {
   try {
     data = JSON.parse(json);
   } catch {
-    throw new Error("That doesn't look like a Context Vault backup (not valid JSON).");
+    throw new Error("That doesn't look like a MeOS backup (not valid JSON).");
   }
 
   if (!isRecord(data)) {
-    throw new Error("That doesn't look like a Context Vault backup.");
+    throw new Error("That doesn't look like a MeOS backup.");
   }
 
   if (data.app !== APP_TAG) {
-    throw new Error("That doesn't look like a Context Vault backup (wrong app tag).");
+    throw new Error("That doesn't look like a MeOS backup (wrong app tag).");
   }
 
   const raw = data.vault;

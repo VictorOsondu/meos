@@ -1,6 +1,8 @@
-# Context Vault
+# MeOS
 
-Context Vault is a free, local-first web app. Answer a few friendly questions and get a personal "Context Block" you can paste into ChatGPT, Claude, Gemini, or any AI so it actually understands your life. Your data stays on your device — nothing is sent to a server.
+Inspired by the open-source [LifeOS](https://github.com/danielmiessler/LifeOS) by Daniel Miessler.
+
+MeOS is a free, local-first web app. Answer a few friendly questions and get a personal "Context Block" you can paste into ChatGPT, Claude, Gemini, or any AI so it actually understands your life. Your data stays on your device — nothing is sent to a server.
 
 ## Run locally
 

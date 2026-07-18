@@ -10,7 +10,7 @@ export function downloadVaultMarkdown(vault: Vault): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'context-vault.md';
+  a.download = 'meos.md';
   document.body.appendChild(a);
   a.click();
   a.remove();

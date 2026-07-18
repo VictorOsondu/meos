@@ -10,7 +10,7 @@ export function downloadBackup(vault: Vault): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'context-vault-backup.json';
+  a.download = 'meos-backup.json';
   document.body.appendChild(a);
   a.click();
   a.remove();

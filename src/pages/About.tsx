@@ -21,7 +21,7 @@ export function About({ onBack }: AboutProps) {
         <section className="mt-10 space-y-3 leading-relaxed text-slate-600">
           <h2 className="text-lg font-semibold text-slate-900">What this is</h2>
           <p>
-            Context Vault helps you build a personal profile of your life and
+            MeOS helps you build a personal profile of your life and
             goals, then turns it into a &ldquo;Context Block&rdquo; you paste
             into ChatGPT, Claude, Gemini, or any AI — so it understands you.
             It&apos;s free.

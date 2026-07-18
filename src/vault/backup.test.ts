@@ -27,7 +27,7 @@ describe('vaultToBackupJson / parseBackup', () => {
   it('produces a versioned, pretty-printed envelope', () => {
     const json = vaultToBackupJson(maria);
     const parsed = JSON.parse(json);
-    expect(parsed.app).toBe('context-vault');
+    expect(parsed.app).toBe('meos');
     expect(parsed.version).toBe(1);
     expect(parsed.vault.name).toBe('Maria');
     expect(json).toContain('\n'); // pretty-printed
@@ -43,19 +43,19 @@ describe('vaultToBackupJson / parseBackup', () => {
   });
 
   it('rejects a missing vault object', () => {
-    const json = JSON.stringify({ app: 'context-vault', version: 1 });
+    const json = JSON.stringify({ app: 'meos', version: 1 });
     expect(() => parseBackup(json)).toThrow();
   });
 
   it('rejects a missing required field (name)', () => {
     const { name: _drop, ...rest } = maria;
-    const json = JSON.stringify({ app: 'context-vault', version: 1, vault: rest });
+    const json = JSON.stringify({ app: 'meos', version: 1, vault: rest });
     expect(() => parseBackup(json)).toThrow();
   });
 
   it('rejects a wrong-typed required field (doing not a string)', () => {
     const json = JSON.stringify({
-      app: 'context-vault',
+      app: 'meos',
       version: 1,
       vault: { ...maria, doing: 42 },
     });
@@ -64,13 +64,13 @@ describe('vaultToBackupJson / parseBackup', () => {
 
   it('rejects a missing updatedAt', () => {
     const { updatedAt: _drop, ...rest } = maria;
-    const json = JSON.stringify({ app: 'context-vault', version: 1, vault: rest });
+    const json = JSON.stringify({ app: 'meos', version: 1, vault: rest });
     expect(() => parseBackup(json)).toThrow();
   });
 
   it('repairs: drops unknown style codes', () => {
     const json = JSON.stringify({
-      app: 'context-vault',
+      app: 'meos',
       version: 1,
       vault: { ...maria, styles: ['short-direct', 'bogus-style', 'casual'] },
     });
@@ -80,7 +80,7 @@ describe('vaultToBackupJson / parseBackup', () => {
 
   it('repairs: drops malformed people entries', () => {
     const json = JSON.stringify({
-      app: 'context-vault',
+      app: 'meos',
       version: 1,
       vault: {
         ...maria,
@@ -98,7 +98,7 @@ describe('vaultToBackupJson / parseBackup', () => {
 
   it('trims strings and defaults missing optional fields to undefined', () => {
     const json = JSON.stringify({
-      app: 'context-vault',
+      app: 'meos',
       version: 1,
       vault: {
         name: '  Sam  ',

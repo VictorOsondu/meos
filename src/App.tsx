@@ -60,7 +60,7 @@ function BlockView({
       setRestoreError(
         err instanceof Error
           ? err.message
-          : "That doesn't look like a Context Vault backup.",
+          : "That doesn't look like a MeOS backup.",
       );
     }
   }
@@ -73,7 +73,7 @@ function BlockView({
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
       <header className="mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-3 px-4 pt-8 sm:px-6">
-        <h1 className="text-lg font-semibold">Context Vault</h1>
+        <h1 className="text-lg font-semibold">MeOS</h1>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
