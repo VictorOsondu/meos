@@ -2,32 +2,13 @@ import { useEffect, useState } from 'react';
 import type { Vault } from './vault/types';
 import { clearVault, loadVault, saveVault } from './vault/store';
 import { Onboarding } from './onboarding/Onboarding';
+import { Landing } from './landing/Landing';
 import { BlockScreen } from './block/BlockScreen';
 import { InstallGuide } from './block/InstallGuide';
 import { generateContextBlock } from './vault/generateContextBlock';
 import { downloadVaultMarkdown } from './vault/downloadVault';
 
 type Screen = 'loading' | 'landing' | 'onboarding' | 'block';
-
-// Placeholder landing — replaced by a dedicated Landing component in the next task.
-function Landing({ onStart }: { onStart: () => void }) {
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 px-4 text-center text-slate-900">
-      <h1 className="text-4xl font-bold sm:text-5xl">Context Vault</h1>
-      <p className="max-w-md text-lg text-slate-600">
-        Teach any AI who you are — once. Answer a few questions and get a
-        context block you can paste anywhere.
-      </p>
-      <button
-        type="button"
-        onClick={onStart}
-        className="rounded-full bg-indigo-600 px-8 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-      >
-        Get started
-      </button>
-    </main>
-  );
-}
 
 function BlockView({
   vault,
@@ -137,7 +118,7 @@ function App() {
     );
   }
 
-  return <Landing onStart={() => setScreen('onboarding')} />;
+  return <Landing onGetStarted={() => setScreen('onboarding')} />;
 }
 
 export default App;
