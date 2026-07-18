@@ -87,4 +87,46 @@ describe('generateContextBlock', () => {
     const out = generateContextBlock(solo, { voice: 'first-person', length: 'standard' });
     expect(out).not.toContain('MY PEOPLE');
   });
+
+  it('third-person lead line and ABOUT THE USER header switch voice', () => {
+    const out = generateContextBlock(maria, { voice: 'third-person', length: 'standard' });
+    expect(out).toMatch(/^Use this context in every response unless the user says otherwise\./);
+    expect(out).toContain('ABOUT THE USER');
+    expect(out).not.toContain('ABOUT ME');
+  });
+
+  it('third-person leaks no first-person pronouns anywhere', () => {
+    const v: Vault = {
+      ...maria,
+      styles: ['explain-simply'],
+      workingOn: "I'm growing my client base and I care about my craft",
+      boundaries: "Don't push me — I set my own pace",
+      goals: 'I want more time for myself',
+      rightNow: "I'm buried in filings",
+      values: 'I value honesty',
+    };
+    const out = generateContextBlock(v, { voice: 'third-person', length: 'detailed' });
+    expect(out).not.toMatch(/\bI\b/);
+    expect(out).not.toMatch(/\bmy\b/);
+    expect(out).not.toMatch(/\bI'm\b/);
+  });
+
+  it('third-person recapitalizes sentences after pronoun shift', () => {
+    const v: Vault = { ...maria, doing: 'I mentor teens. I care about fairness.' };
+    const out = generateContextBlock(v, { voice: 'third-person', length: 'compact' });
+    expect(out).toContain('They mentor teens. They care about fairness.');
+  });
+
+  it('skips a whitespace-only optional field', () => {
+    const v: Vault = { ...maria, rightNow: '   ' };
+    const out = generateContextBlock(v, { voice: 'first-person', length: 'standard' });
+    expect(out).not.toContain('RIGHT NOW');
+  });
+
+  it('renders a person with a name but blank who as just the name', () => {
+    const v: Vault = { ...maria, people: [{ name: 'Ada', who: '' }] };
+    const out = generateContextBlock(v, { voice: 'first-person', length: 'standard' });
+    expect(out).toContain('Ada');
+    expect(out).not.toContain('Ada (');
+  });
 });
