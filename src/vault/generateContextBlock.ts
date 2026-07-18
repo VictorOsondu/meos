@@ -15,6 +15,8 @@ function subjectVerbFor(voice: BlockOptions['voice']): string {
 
 const isBlank = (v?: string): boolean => !v || v.trim() === '';
 const clean = (v?: string): string => (v ?? '').trim();
+const capFirst = (v: string): string =>
+  v ? v.charAt(0).toUpperCase() + v.slice(1) : v;
 
 export function generateContextBlock(vault: Vault, options: BlockOptions): string {
   const subjectVerb = subjectVerbFor(options.voice);
@@ -65,13 +67,16 @@ export function generateContextBlock(vault: Vault, options: BlockOptions): strin
   }
 
   // HOW TO HELP ME (styles + optional boundaries + values)
+  // Capitalize each bullet's first letter so the list reads consistently
+  // regardless of voice (style phrases are authored in mixed case).
+  const bullet = (t: string) => `- ${capFirst(shift(t))}`;
   const helpBullets: string[] = [];
   for (const s of vault.styles) {
     const phrase = STYLE_PHRASES[s];
-    if (phrase) helpBullets.push(`- ${shift(phrase)}`);
+    if (phrase) helpBullets.push(bullet(phrase));
   }
-  if (!isBlank(vault.boundaries)) helpBullets.push(`- ${shift(clean(vault.boundaries))}`);
-  if (!isBlank(vault.values)) helpBullets.push(`- ${shift(clean(vault.values))}`);
+  if (!isBlank(vault.boundaries)) helpBullets.push(bullet(clean(vault.boundaries)));
+  if (!isBlank(vault.values)) helpBullets.push(bullet(clean(vault.values)));
   if (helpBullets.length) {
     const header = voice === 'first-person' ? 'HOW TO HELP ME' : 'HOW TO HELP THEM';
     sections.push(section(header, helpBullets.join('\n')));

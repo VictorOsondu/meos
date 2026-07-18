@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { BlockOptions, Vault } from '../vault/types';
 import { generateContextBlock } from '../vault/generateContextBlock';
+import { copyToClipboard } from './copyToClipboard';
 
 interface BlockScreenProps {
   vault: Vault;
@@ -24,6 +25,14 @@ const lengthOptions: { value: BlockOptions['length']; label: string }[] = [
 
 const LONG_THRESHOLD = 1500;
 
+function navigatorCopyKey(): string {
+  const platform =
+    typeof navigator !== 'undefined'
+      ? navigator.platform || navigator.userAgent
+      : '';
+  return /Mac|iPhone|iPad|iPod/i.test(platform) ? '⌘C' : 'Ctrl+C';
+}
+
 export function BlockScreen({
   vault,
   options,
@@ -31,14 +40,24 @@ export function BlockScreen({
   embedded = false,
 }: BlockScreenProps) {
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const text = generateContextBlock(vault, options);
   const count = text.length;
 
   async function copy() {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const ok = await copyToClipboard(text);
+    if (ok) {
+      setCopyFailed(false);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      // Couldn't copy for them — select the text so they can copy it manually.
+      setCopied(false);
+      setCopyFailed(true);
+      textareaRef.current?.select();
+    }
   }
 
   const pill =
@@ -116,6 +135,7 @@ export function BlockScreen({
         {/* Block */}
         <div className="mt-8">
           <textarea
+            ref={textareaRef}
             aria-label="Context Block"
             readOnly
             value={text}
@@ -142,6 +162,14 @@ export function BlockScreen({
                 className="text-sm font-medium text-indigo-600"
               >
                 Copied!
+              </span>
+            )}
+            {copyFailed && (
+              <span
+                role="status"
+                className="text-sm font-medium text-slate-600"
+              >
+                Selected — press {navigatorCopyKey()} to copy.
               </span>
             )}
             <button

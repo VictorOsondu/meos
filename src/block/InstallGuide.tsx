@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { installGuides } from './installGuides';
 import type { InstallGuide as Guide } from './installGuides';
+import { copyToClipboard } from './copyToClipboard';
 
 interface InstallGuideProps {
   blockText: string;
@@ -9,14 +10,21 @@ interface InstallGuideProps {
 export function InstallGuide({ blockText }: InstallGuideProps) {
   const [selected, setSelected] = useState<Guide['id']>('chatgpt');
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   const guide =
     installGuides.find((g) => g.id === selected) ?? installGuides[0];
 
   async function copy() {
-    await navigator.clipboard.writeText(blockText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    const ok = await copyToClipboard(blockText);
+    if (ok) {
+      setCopyFailed(false);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } else {
+      setCopied(false);
+      setCopyFailed(true);
+    }
   }
 
   const pill =
@@ -72,6 +80,11 @@ export function InstallGuide({ blockText }: InstallGuideProps) {
         {copied && (
           <span role="status" className="text-sm font-medium text-indigo-600">
             Copied!
+          </span>
+        )}
+        {copyFailed && (
+          <span role="status" className="text-sm font-medium text-slate-600">
+            Copy it from the box above.
           </span>
         )}
       </div>
