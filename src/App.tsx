@@ -8,6 +8,7 @@ import { InstallGuide } from './block/InstallGuide';
 import { VaultReview } from './vault/VaultReview';
 import { generateContextBlock } from './vault/generateContextBlock';
 import { downloadVaultMarkdown } from './vault/downloadVault';
+import { downloadBackup, readBackupFile } from './vault/backupIo';
 
 type Screen = 'loading' | 'landing' | 'onboarding' | 'edit' | 'block';
 
@@ -15,15 +16,31 @@ function BlockView({
   vault,
   onStartOver,
   onEdit,
+  onRestore,
 }: {
   vault: Vault;
   onStartOver: () => void;
   onEdit: () => void;
+  onRestore: (vault: Vault) => void;
 }) {
   const [options, setOptions] = useState<BlockOptions>({
     voice: 'first-person',
     length: 'standard',
   });
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+
+  async function handleRestoreFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = ''; // allow re-selecting the same file
+    if (!file) return;
+    try {
+      const restored = await readBackupFile(file);
+      setRestoreError(null);
+      onRestore(restored);
+    } catch {
+      setRestoreError("That doesn't look like a Context Vault backup.");
+    }
+  }
 
   const blockText = generateContextBlock(vault, options);
 
@@ -44,7 +61,7 @@ function BlockView({
             onClick={() => downloadVaultMarkdown(vault)}
             className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
           >
-            Download my context
+            Download as text
           </button>
           <button
             type="button"
@@ -64,9 +81,39 @@ function BlockView({
         onOptionsChange={setOptions}
       />
 
-      <div className="mx-auto w-full max-w-2xl px-4 pb-16">
+      <div className="mx-auto w-full max-w-2xl px-4">
         <InstallGuide blockText={blockText} />
       </div>
+
+      <section className="mx-auto w-full max-w-2xl px-4 pb-16 pt-8">
+        <div className="rounded-2xl border border-slate-200 bg-white p-6">
+          <h2 className="text-sm font-semibold text-slate-900">Your data</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Your vault lives only on this device. Back it up so you don't lose it.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={() => downloadBackup(vault)}
+              className="rounded-full bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-500"
+            >
+              Back up (JSON)
+            </button>
+            <label className="cursor-pointer rounded-full border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100">
+              Restore from backup
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={handleRestoreFile}
+                className="sr-only"
+              />
+            </label>
+          </div>
+          {restoreError && (
+            <p className="mt-3 text-sm text-rose-600">{restoreError}</p>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
@@ -99,6 +146,12 @@ function App() {
     setScreen('block');
   }
 
+  async function handleRestore(restored: Vault) {
+    await saveVault(restored);
+    setVault(restored);
+    setScreen('block');
+  }
+
   async function handleStartOver() {
     await clearVault();
     setVault(null);
@@ -127,6 +180,7 @@ function App() {
         vault={vault}
         onStartOver={handleStartOver}
         onEdit={() => setScreen('edit')}
+        onRestore={handleRestore}
       />
     );
   }
