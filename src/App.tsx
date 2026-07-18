@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import type { Vault } from './vault/types';
+import type { BlockOptions, Vault } from './vault/types';
 import { clearVault, loadVault, saveVault } from './vault/store';
 import { Onboarding } from './onboarding/Onboarding';
 import { Landing } from './landing/Landing';
 import { BlockScreen } from './block/BlockScreen';
 import { InstallGuide } from './block/InstallGuide';
+import { VaultReview } from './vault/VaultReview';
 import { generateContextBlock } from './vault/generateContextBlock';
 import { downloadVaultMarkdown } from './vault/downloadVault';
 
-type Screen = 'loading' | 'landing' | 'onboarding' | 'block';
+type Screen = 'loading' | 'landing' | 'onboarding' | 'edit' | 'block';
 
 function BlockView({
   vault,
@@ -19,10 +20,12 @@ function BlockView({
   onStartOver: () => void;
   onEdit: () => void;
 }) {
-  const blockText = generateContextBlock(vault, {
+  const [options, setOptions] = useState<BlockOptions>({
     voice: 'first-person',
     length: 'standard',
   });
+
+  const blockText = generateContextBlock(vault, options);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -53,7 +56,13 @@ function BlockView({
         </div>
       </header>
 
-      <BlockScreen vault={vault} />
+      <VaultReview vault={vault} onEdit={onEdit} />
+
+      <BlockScreen
+        vault={vault}
+        options={options}
+        onOptionsChange={setOptions}
+      />
 
       <div className="mx-auto w-full max-w-2xl px-4 pb-16">
         <InstallGuide blockText={blockText} />
@@ -108,12 +117,16 @@ function App() {
     return <Onboarding onComplete={handleComplete} />;
   }
 
+  if (screen === 'edit' && vault) {
+    return <Onboarding initial={vault} onComplete={handleComplete} />;
+  }
+
   if (screen === 'block' && vault) {
     return (
       <BlockView
         vault={vault}
         onStartOver={handleStartOver}
-        onEdit={() => setScreen('onboarding')}
+        onEdit={() => setScreen('edit')}
       />
     );
   }

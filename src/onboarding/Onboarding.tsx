@@ -4,16 +4,17 @@ import { questions, styleOptions } from './questions';
 
 interface OnboardingProps {
   onComplete: (vault: Omit<Vault, 'updatedAt'>) => void;
+  initial?: Omit<Vault, 'updatedAt'>;
 }
 
-export function Onboarding({ onComplete }: OnboardingProps) {
+export function Onboarding({ onComplete, initial }: OnboardingProps) {
   const [step, setStep] = useState(0);
 
-  const [name, setName] = useState('');
-  const [doing, setDoing] = useState('');
-  const [people, setPeople] = useState<Person[]>([]);
-  const [workingOn, setWorkingOn] = useState('');
-  const [styles, setStyles] = useState<CommStyle[]>([]);
+  const [name, setName] = useState(initial?.name ?? '');
+  const [doing, setDoing] = useState(initial?.doing ?? '');
+  const [people, setPeople] = useState<Person[]>(initial?.people ?? []);
+  const [workingOn, setWorkingOn] = useState(initial?.workingOn ?? '');
+  const [styles, setStyles] = useState<CommStyle[]>(initial?.styles ?? []);
 
   // Draft inputs for the people step.
   const [personName, setPersonName] = useState('');
@@ -210,13 +211,6 @@ export function Onboarding({ onComplete }: OnboardingProps) {
             </button>
           )}
           <div className="ml-auto flex items-center gap-3">
-            <button
-              type="button"
-              onClick={goNext}
-              className="rounded-full px-6 py-3 text-base font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700"
-            >
-              Skip
-            </button>
             <button
               type="button"
               onClick={goNext}

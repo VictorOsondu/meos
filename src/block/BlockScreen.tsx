@@ -4,6 +4,8 @@ import { generateContextBlock } from '../vault/generateContextBlock';
 
 interface BlockScreenProps {
   vault: Vault;
+  options: BlockOptions;
+  onOptionsChange: (options: BlockOptions) => void;
 }
 
 const voiceOptions: { value: BlockOptions['voice']; label: string }[] = [
@@ -19,11 +21,11 @@ const lengthOptions: { value: BlockOptions['length']; label: string }[] = [
 
 const LONG_THRESHOLD = 1500;
 
-export function BlockScreen({ vault }: BlockScreenProps) {
-  const [options, setOptions] = useState<BlockOptions>({
-    voice: 'first-person',
-    length: 'standard',
-  });
+export function BlockScreen({
+  vault,
+  options,
+  onOptionsChange,
+}: BlockScreenProps) {
   const [copied, setCopied] = useState(false);
 
   const text = generateContextBlock(vault, options);
@@ -65,7 +67,7 @@ export function BlockScreen({ vault }: BlockScreenProps) {
                     type="button"
                     aria-pressed={active}
                     onClick={() =>
-                      setOptions((o) => ({ ...o, voice: opt.value }))
+                      onOptionsChange({ ...options, voice: opt.value })
                     }
                     className={`${pill} ${active ? pillActive : pillIdle}`}
                   >
@@ -89,7 +91,7 @@ export function BlockScreen({ vault }: BlockScreenProps) {
                     type="button"
                     aria-pressed={active}
                     onClick={() =>
-                      setOptions((o) => ({ ...o, length: opt.value }))
+                      onOptionsChange({ ...options, length: opt.value })
                     }
                     className={`${pill} ${active ? pillActive : pillIdle}`}
                   >

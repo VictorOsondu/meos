@@ -44,15 +44,16 @@ describe('Onboarding', () => {
     expect(onComplete.mock.calls[0][0]).not.toHaveProperty('updatedAt');
   });
 
-  it('skipping every question still completes with empty-ish values', async () => {
+  it('advancing without answering completes with empty-ish values', async () => {
     const user = userEvent.setup();
     const onComplete = vi.fn();
     render(<Onboarding onComplete={onComplete} />);
 
-    // Skip through all 5 questions
-    for (let i = 0; i < 5; i++) {
-      await user.click(screen.getByRole('button', { name: /skip/i }));
+    // Next always advances; all answers are optional.
+    for (let i = 0; i < 4; i++) {
+      await user.click(screen.getByRole('button', { name: /next/i }));
     }
+    await user.click(screen.getByRole('button', { name: /finish/i }));
 
     expect(onComplete).toHaveBeenCalledTimes(1);
     expect(onComplete).toHaveBeenCalledWith(
@@ -63,6 +64,25 @@ describe('Onboarding', () => {
         workingOn: '',
         styles: [],
       }),
+    );
+  });
+
+  it('hydrates the first question from initial answers', () => {
+    render(
+      <Onboarding
+        onComplete={vi.fn()}
+        initial={{
+          name: 'Maria',
+          doing: '',
+          people: [],
+          workingOn: '',
+          styles: [],
+        }}
+      />,
+    );
+
+    expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe(
+      'Maria',
     );
   });
 });
