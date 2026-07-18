@@ -43,7 +43,9 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
       ? session1[step]
       : fullQuestions[step - 1];
 
-  const isLastQuestion = step === fullQuestions.length; // last real step index (walk length + 1 checkpoint)
+  // True on the final question of the full walk. Steps are offset by 1 for
+  // the checkpoint slot, so the last question sits at index fullQuestions.length.
+  const isLastQuestion = step === fullQuestions.length;
 
   function complete() {
     const payload: Omit<Vault, 'updatedAt'> = {
@@ -77,9 +79,10 @@ export function Onboarding({ onComplete, initial }: OnboardingProps) {
   }
 
   function finishAtCheckpoint() {
-    // Finish with only what's collected so far (session 1). Optional
-    // fields stay blank and are omitted by complete().
-    onComplete({ name, doing, people, workingOn, styles });
+    // Delegate to complete() so hydrated optional fields are preserved.
+    // For a first-time user with blank optionals, complete() trims and
+    // omits them, so the payload is identical.
+    complete();
   }
 
   function keepGoing() {

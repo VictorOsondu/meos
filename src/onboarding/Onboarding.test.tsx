@@ -136,6 +136,34 @@ describe('Onboarding', () => {
     );
   });
 
+  it('preserves hydrated optional fields when finishing at the checkpoint', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    render(
+      <Onboarding
+        onComplete={onComplete}
+        initial={{
+          name: 'Maria',
+          doing: 'bookkeeper',
+          people: [],
+          workingOn: 'x',
+          styles: [],
+          goals: 'grow to 6 clients',
+        }}
+      />,
+    );
+
+    // Walk Session 1 (fields pre-filled) to the checkpoint, then Finish.
+    for (let i = 0; i < 5; i++) {
+      await user.click(screen.getByRole('button', { name: /next/i }));
+    }
+    await user.click(screen.getByRole('button', { name: /^finish$/i }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    const payload = onComplete.mock.calls[0][0];
+    expect(payload.goals).toBe('grow to 6 clients');
+  });
+
   it('hydrates the first question from initial answers', () => {
     render(
       <Onboarding
