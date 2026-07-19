@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import App from './App';
@@ -124,7 +124,31 @@ describe('App', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('Start over clears the onboarding draft', async () => {
+  it('Start over asks for confirmation and Cancel keeps everything', async () => {
+    await saveVault(sampleVault);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    await user.click(screen.getByRole('button', { name: /start over/i }));
+
+    // Nothing is deleted yet; a confirmation is shown instead.
+    expect(screen.getByText(/can't be undone/i)).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /get started/i }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /keep my answers/i }));
+
+    // Still on the block screen with the vault intact.
+    expect(
+      screen.getByRole('heading', { name: /your context block/i }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/can't be undone/i)).not.toBeInTheDocument();
+  });
+
+  it('Start over deletes the vault and draft only after confirming', async () => {
     await saveVault(sampleVault);
     await saveDraft({
       name: 'Maria',
@@ -140,12 +164,120 @@ describe('App', () => {
     await screen.findByRole('heading', { name: /your context block/i });
 
     await user.click(screen.getByRole('button', { name: /start over/i }));
+    await user.click(
+      screen.getByRole('button', { name: /yes, delete everything/i }),
+    );
 
     // Lands on the landing screen and the draft is gone.
     expect(
       await screen.findByRole('button', { name: /get started/i }),
     ).toBeInTheDocument();
     expect(await loadDraft()).toBeNull();
+  });
+
+  it('per-card Edit opens onboarding at that question and Cancel returns to the block', async () => {
+    await saveVault({ ...sampleVault, rightNow: 'Buried in filings' });
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    const card = screen.getByRole('region', { name: /^right now$/i });
+    await user.click(within(card).getByRole('button', { name: /edit/i }));
+
+    // Onboarding opens directly at the Right now question, pre-filled.
+    expect(
+      await screen.findByRole('heading', { name: /hard or stressful/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Buried in filings')).toBeInTheDocument();
+
+    // Cancel returns to the block screen without changes.
+    await user.click(screen.getByRole('button', { name: /^cancel$/i }));
+    expect(
+      await screen.findByRole('heading', { name: /your context block/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('Save & close from a per-card edit updates the block immediately', async () => {
+    await saveVault({ ...sampleVault, rightNow: 'Buried in filings' });
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+    const card = screen.getByRole('region', { name: /^right now$/i });
+    await user.click(within(card).getByRole('button', { name: /edit/i }));
+
+    const box = await screen.findByDisplayValue('Buried in filings');
+    await user.clear(box);
+    await user.type(box, 'Prepping a client pitch');
+    await user.click(screen.getByRole('button', { name: /save & close/i }));
+
+    const block = (await screen.findByLabelText(
+      'Context Block',
+    )) as HTMLTextAreaElement;
+    expect(block.value).toContain('Prepping a client pitch');
+  });
+
+  it('data card speaks plainly: "Back up" button, no JSON, no "vault"', async () => {
+    await saveVault(sampleVault);
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    expect(
+      screen.getByRole('button', { name: /^back up$/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/your answers live only on this device/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/json/i)).not.toBeInTheDocument();
+  });
+
+  it('requests persistent storage on boot so the browser will not evict the vault', async () => {
+    const persist = vi.fn().mockResolvedValue(true);
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: { persist },
+    });
+    await saveVault(sampleVault);
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+    expect(persist).toHaveBeenCalled();
+  });
+
+  it('shows when the answers were last updated', async () => {
+    await saveVault({ ...sampleVault, updatedAt: Date.now() });
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+    expect(screen.getByText(/last updated today/i)).toBeInTheDocument();
+  });
+
+  it('nudges a refresh when answers are older than a month', async () => {
+    // sampleVault.updatedAt is far in the past.
+    await saveVault(sampleVault);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+    expect(screen.getByText(/it's been a while/i)).toBeInTheDocument();
+
+    // The nudge deep-links into editing the fastest-aging answer.
+    await user.click(
+      screen.getByRole('button', { name: /give it a quick refresh/i }),
+    );
+    expect(
+      await screen.findByRole('heading', { name: /hard or stressful/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no refresh nudge when answers are recent', async () => {
+    await saveVault({ ...sampleVault, updatedAt: Date.now() });
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+    expect(screen.queryByText(/it's been a while/i)).not.toBeInTheDocument();
   });
 
   it('install guide copies the SAME text the block screen currently shows', async () => {

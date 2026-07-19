@@ -22,6 +22,16 @@ describe('InstallGuide', () => {
     expect(screen.queryByText(/Customize ChatGPT/i)).not.toBeInTheDocument();
   });
 
+  it('Gemini guide points at Personal context (Saved info is gone in 2026)', async () => {
+    const user = userEvent.setup();
+    render(<InstallGuide blockText="MY CONTEXT" />);
+
+    await user.click(screen.getByRole('button', { name: /^gemini$/i }));
+
+    expect(screen.getByText(/personal context/i)).toBeInTheDocument();
+    expect(screen.queryByText(/saved info/i)).not.toBeInTheDocument();
+  });
+
   it('copies the block text and shows "Copied!"', async () => {
     const user = userEvent.setup();
     Object.defineProperty(navigator, 'clipboard', {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { CommStyle, OnboardingDraft, Person, Vault } from '../vault/types';
 import { parseImportedText } from './importText';
 import { questions, sessionLabels, styleOptions } from './questions';
+import type { Question } from './questions';
 
 interface OnboardingProps {
   onComplete: (vault: Omit<Vault, 'updatedAt'>) => void;
@@ -9,6 +10,10 @@ interface OnboardingProps {
   // Called on each step advance with the answers collected so far, so the host
   // can persist an in-progress draft. Kept as DI so the component stays pure.
   onDraftChange?: (draft: OnboardingDraft) => void;
+  // Edit mode: open directly at the question for a VaultReview section, and
+  // offer Cancel / Save & close so edits aren't a full re-walk.
+  startSection?: string;
+  onCancel?: () => void;
 }
 
 const session1 = questions.filter((q) => q.session === 1);
@@ -19,8 +24,33 @@ const fullQuestions = questions;
 // After Session 1's last question we pause on a checkpoint screen (index === session1.length).
 const CHECKPOINT_INDEX = session1.length;
 
-export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingProps) {
-  const [step, setStep] = useState(0);
+// VaultReview section names → question ids.
+const SECTION_TO_QUESTION: Record<string, Question['id']> = {
+  me: 'name',
+  people: 'people',
+  workingOn: 'workingOn',
+  rightNow: 'rightNow',
+  style: 'styles',
+  boundaries: 'boundaries',
+  values: 'values',
+};
+
+// Steps after the checkpoint are offset by 1 for the checkpoint slot.
+function stepForSection(section?: string): number {
+  const id = section ? SECTION_TO_QUESTION[section] : undefined;
+  const i = id ? fullQuestions.findIndex((q) => q.id === id) : -1;
+  if (i === -1) return 0;
+  return i < CHECKPOINT_INDEX ? i : i + 1;
+}
+
+export function Onboarding({
+  onComplete,
+  initial,
+  onDraftChange,
+  startSection,
+  onCancel,
+}: OnboardingProps) {
+  const [step, setStep] = useState(() => stepForSection(startSection));
 
   const [name, setName] = useState(initial?.name ?? '');
   const [doing, setDoing] = useState(initial?.doing ?? '');
@@ -448,6 +478,24 @@ export function Onboarding({ onComplete, initial, onDraftChange }: OnboardingPro
             </button>
           )}
           <div className="ml-auto flex items-center gap-3">
+            {onCancel && (
+              <>
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="min-h-11 rounded-full px-5 py-3 text-base font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={complete}
+                  className="min-h-11 rounded-full border border-indigo-200 bg-indigo-50 px-6 py-3 text-base font-medium text-indigo-700 transition hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+                >
+                  Save &amp; close
+                </button>
+              </>
+            )}
             <button
               type="button"
               onClick={goNext}

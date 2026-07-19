@@ -27,8 +27,8 @@ export const installGuides: InstallGuide[] = [
     id: 'gemini',
     name: 'Gemini',
     steps: [
-      'Open Gemini → Settings → "Saved info" (or create a Gem).',
-      'Add your Context Block as saved info / Gem instructions.',
+      'Open Gemini → Settings → "Personal context" (on older versions this may still be called something else — or create a Gem instead).',
+      'Paste your Context Block there, or into your Gem\'s instructions.',
       'Save.',
     ],
   },

@@ -3,6 +3,9 @@ import type { Vault } from '../vault/types';
 // Same blank/trim discipline as generateContextBlock.ts.
 const isBlank = (v?: string): boolean => !v || v.trim() === '';
 const clean = (v?: string): string => (v ?? '').trim();
+// Answers are quoted inside a sentence; drop their own trailing punctuation
+// so starters don't read `..."messages.".`
+const quotable = (v?: string): string => clean(v).replace(/[.!?]+$/, '');
 
 const MAX = 5;
 
@@ -16,19 +19,19 @@ export function generatePromptStarters(vault: Vault): string[] {
 
   if (!isBlank(vault.workingOn)) {
     starters.push(
-      `Help me make a simple plan for this week to move toward: "${clean(vault.workingOn)}".`,
+      `Help me make a simple plan for this week to move toward: "${quotable(vault.workingOn)}".`,
     );
   }
 
   if (!isBlank(vault.rightNow)) {
     starters.push(
-      `I'm dealing with this right now: "${clean(vault.rightNow)}". Help me figure out the two most important things to focus on today.`,
+      `I'm dealing with this right now: "${quotable(vault.rightNow)}". Help me figure out the two most important things to focus on today.`,
     );
   }
 
   if (!isBlank(vault.goals)) {
     starters.push(
-      `Given my goals, what's one small step I could take this week toward "${clean(vault.goals)}"?`,
+      `Given my goals, what's one small step I could take this week toward "${quotable(vault.goals)}"?`,
     );
   }
 

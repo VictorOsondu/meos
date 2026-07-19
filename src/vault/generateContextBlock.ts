@@ -28,7 +28,9 @@ export function generateContextBlock(vault: Vault, options: BlockOptions): strin
   // ABOUT ME — build from name + doing so it reads naturally in both voices.
   const aboutLines: string[] = [];
   if (!isBlank(vault.name) || !isBlank(vault.doing)) {
-    const lead = isBlank(vault.name) ? '' : `${subjectVerb} ${clean(vault.name)}.`;
+    const lead = isBlank(vault.name)
+      ? ''
+      : `${subjectVerb} ${clean(vault.name).replace(/\.+$/, '')}.`;
     let doing = isBlank(vault.doing) ? '' : shift(clean(vault.doing));
     // Capitalize the sentence start when it follows the name lead.
     if (doing && lead) doing = doing.charAt(0).toUpperCase() + doing.slice(1);
@@ -40,13 +42,17 @@ export function generateContextBlock(vault: Vault, options: BlockOptions): strin
   }
 
   if (length !== 'compact') {
-    // MY PEOPLE
+    // MY PEOPLE — the "who" text is user-authored first-person ("my husband"),
+    // so shift pronouns but skip recapitalization inside the parenthetical.
     const people = vault.people.filter((p) => !isBlank(p.name));
     if (people.length) {
       const rendered = people.map((p) =>
-        isBlank(p.who) ? clean(p.name) : `${clean(p.name)} (${clean(p.who)})`,
+        isBlank(p.who)
+          ? clean(p.name)
+          : `${clean(p.name)} (${shiftPronouns(clean(p.who), voice)})`,
       );
-      sections.push(section('MY PEOPLE', rendered.join('\n')));
+      const header = voice === 'first-person' ? 'MY PEOPLE' : 'THEIR PEOPLE';
+      sections.push(section(header, rendered.join('\n')));
     }
 
     // WHAT I'M WORKING TOWARD (workingOn + optional goals)
@@ -106,24 +112,38 @@ function section(header: string, body: string): string {
 // sentence starts so it reads naturally.
 function voiceShift(text: string, voice: BlockOptions['voice']): string {
   if (voice === 'first-person') return text;
-  const shifted = text
-    // Ordered: contractions and multi-char forms before bare I / my.
+  return recapitalize(shiftPronouns(text, voice));
+}
+
+function shiftPronouns(text: string, voice: BlockOptions['voice']): string {
+  if (voice === 'first-person') return text;
+  return text
+    // Ordered: multi-word be-verb forms and contractions before bare I / my,
+    // so verb agreement holds ("I am" → "they are", not "they am").
+    .replace(/\bI am\b/g, 'they are')
+    .replace(/\bI was\b/g, 'they were')
     .replace(/\bI'm\b/g, 'they are')
     .replace(/\bI've\b/g, 'they have')
     .replace(/\bI'll\b/g, 'they will')
     .replace(/\bI'd\b/g, "they'd")
-    .replace(/\bmyself\b/g, 'themselves')
+    .replace(/\bmyself\b/gi, 'themselves')
     .replace(/\bmine\b/g, 'theirs')
+    .replace(/\bMine\b/g, 'Theirs')
     .replace(/\bI\b/g, 'they')
     .replace(/\bmy\b/g, 'their')
     .replace(/\bMy\b/g, 'Their')
+    // Sentence-initial "Me and..." is the colloquial subject form.
+    .replace(/\bMe\b/g, 'they')
     .replace(/\bme\b/g, 'them');
-  return recapitalize(shifted);
 }
 
 // Recapitalize the first letter at string start and after sentence terminators.
+// Abbreviation guard: "e.g. small" / "i.e. small" must not become "e.g. Small".
 function recapitalize(text: string): string {
   return text
     .replace(/^\s*[a-z]/, (m) => m.toUpperCase())
-    .replace(/([.!?]\s+)([a-z])/g, (_, sep: string, ch: string) => sep + ch.toUpperCase());
+    .replace(
+      /(?<!\be\.g)(?<!\bi\.e)([.!?]\s+)([a-z])/g,
+      (_, sep: string, ch: string) => sep + ch.toUpperCase(),
+    );
 }

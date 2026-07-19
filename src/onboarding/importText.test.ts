@@ -64,4 +64,19 @@ describe('parseImportedText', () => {
       expect(v).not.toBe('');
     }
   });
+
+  it('does not treat a "Resume" header as the name; uses the next line', () => {
+    const text =
+      'Resume\nJane Doe\nSummary\nI help small businesses with taxes and bookkeeping.';
+    const result = parseImportedText(text);
+    expect(result.name).toBe('Jane Doe');
+  });
+
+  it('does not treat "Curriculum Vitae" or "Professional Summary" as a name', () => {
+    expect(parseImportedText('Curriculum Vitae').name).toBeUndefined();
+    expect(
+      parseImportedText('Professional Summary\nExperienced designer of calm software tools.')
+        .name,
+    ).toBeUndefined();
+  });
 });

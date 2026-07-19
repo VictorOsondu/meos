@@ -64,4 +64,18 @@ describe('generatePromptStarters', () => {
     }
     expect(out.length).toBeGreaterThanOrEqual(2);
   });
+
+  it('strips trailing sentence punctuation from quoted answers (no doubled periods)', () => {
+    const v: Vault = {
+      ...fullVault,
+      rightNow: 'I keep missing Etsy messages.',
+      workingOn: 'Getting my shop off the ground!',
+    };
+    const out = generatePromptStarters(v);
+    const joined = out.join('\n');
+    expect(joined).toContain('"I keep missing Etsy messages"');
+    expect(joined).toContain('"Getting my shop off the ground"');
+    expect(joined).not.toContain('."');
+    expect(joined).not.toContain('!"');
+  });
 });

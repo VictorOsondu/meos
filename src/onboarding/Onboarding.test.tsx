@@ -225,4 +225,82 @@ describe('Onboarding', () => {
       'Maria',
     );
   });
+
+  const editVault = {
+    name: 'Maria',
+    doing: 'bookkeeper',
+    people: [],
+    workingOn: 'x',
+    styles: [],
+    rightNow: 'Buried in filings',
+  };
+
+  it('startSection opens directly at the matching question', () => {
+    render(
+      <Onboarding
+        onComplete={vi.fn()}
+        initial={editVault}
+        startSection="rightNow"
+      />,
+    );
+
+    expect(
+      screen.getByRole('heading', { name: /hard or stressful right now/i }),
+    ).toBeInTheDocument();
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe(
+      'Buried in filings',
+    );
+  });
+
+  it('shows Cancel when onCancel is provided and calls it without completing', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    const onCancel = vi.fn();
+    render(
+      <Onboarding
+        onComplete={onComplete}
+        onCancel={onCancel}
+        initial={editVault}
+        startSection="rightNow"
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: /cancel/i }));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(onComplete).not.toHaveBeenCalled();
+  });
+
+  it('Save & close completes immediately with the edited answer', async () => {
+    const user = userEvent.setup();
+    const onComplete = vi.fn();
+    render(
+      <Onboarding
+        onComplete={onComplete}
+        onCancel={vi.fn()}
+        initial={editVault}
+        startSection="rightNow"
+      />,
+    );
+
+    const box = screen.getByRole('textbox');
+    await user.clear(box);
+    await user.type(box, 'Prepping a big client pitch');
+    await user.click(screen.getByRole('button', { name: /save & close/i }));
+
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    const payload = onComplete.mock.calls[0][0];
+    expect(payload.rightNow).toBe('Prepping a big client pitch');
+    expect(payload.name).toBe('Maria');
+  });
+
+  it('does not show Cancel or Save & close outside edit mode', () => {
+    render(<Onboarding onComplete={vi.fn()} />);
+    expect(
+      screen.queryByRole('button', { name: /save & close/i }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /^cancel$/i }),
+    ).not.toBeInTheDocument();
+  });
 });

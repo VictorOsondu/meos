@@ -39,6 +39,20 @@ describe('BlockScreen', () => {
     expect((block() as HTMLTextAreaElement).value).toContain('Maria');
   });
 
+  it('warns before the 1500-char ChatGPT limit is reached, not after', () => {
+    const vault = makeVault({ doing: 'x'.repeat(1260) });
+    const len = generateContextBlock(vault, {
+      voice: 'first-person',
+      length: 'standard',
+    }).length;
+    // Sanity: the block sits between the warning threshold and the hard limit.
+    expect(len).toBeGreaterThan(1400);
+    expect(len).toBeLessThanOrEqual(1500);
+
+    render(<Harness vault={vault} />);
+    expect(screen.getByText(/try\s+compact/i)).toBeInTheDocument();
+  });
+
   it('switching length to Compact changes the rendered text', async () => {
     const user = userEvent.setup();
     const vault = makeVault();

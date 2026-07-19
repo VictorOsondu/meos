@@ -129,4 +129,43 @@ describe('generateContextBlock', () => {
     expect(out).toContain('Ada');
     expect(out).not.toContain('Ada (');
   });
+
+  it('third-person shifts "I am" and "I was" with correct verb agreement', () => {
+    const v: Vault = { ...maria, doing: 'I am a nurse and I was in the army.' };
+    const out = generateContextBlock(v, { voice: 'third-person', length: 'compact' });
+    expect(out).toContain('They are a nurse and they were in the army.');
+  });
+
+  it('third-person uses THEIR PEOPLE header (MY PEOPLE stays first-person)', () => {
+    const third = generateContextBlock(maria, { voice: 'third-person', length: 'standard' });
+    const first = generateContextBlock(maria, { voice: 'first-person', length: 'standard' });
+    expect(third).toContain('THEIR PEOPLE');
+    expect(third).not.toContain('MY PEOPLE');
+    expect(first).toContain('MY PEOPLE');
+  });
+
+  it('third-person shifts pronouns inside a person\'s "who" description', () => {
+    const v: Vault = { ...maria, people: [{ name: 'Tom', who: 'my husband' }] };
+    const out = generateContextBlock(v, { voice: 'third-person', length: 'standard' });
+    expect(out).toContain('Tom (their husband)');
+  });
+
+  it('third-person shifts sentence-initial Me and Mine', () => {
+    const v: Vault = { ...maria, doing: 'Me and my sister run the shop. Mine is the night shift.' };
+    const out = generateContextBlock(v, { voice: 'third-person', length: 'compact' });
+    expect(out).toContain('They and their sister run the shop. Theirs is the night shift.');
+  });
+
+  it('does not double the period after a name ending in punctuation', () => {
+    const v: Vault = { ...maria, name: 'Dr. Ana Ruiz.' };
+    const out = generateContextBlock(v, { voice: 'first-person', length: 'compact' });
+    expect(out).toContain("I'm Dr. Ana Ruiz.");
+    expect(out).not.toContain('Ruiz..');
+  });
+
+  it('third-person recapitalization leaves abbreviations like e.g. alone', () => {
+    const v: Vault = { ...maria, doing: 'I build tools, e.g. small scripts.' };
+    const out = generateContextBlock(v, { voice: 'third-person', length: 'compact' });
+    expect(out).toContain('They build tools, e.g. small scripts.');
+  });
 });

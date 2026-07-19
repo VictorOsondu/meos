@@ -23,7 +23,9 @@ const lengthOptions: { value: BlockOptions['length']; label: string }[] = [
   { value: 'detailed', label: 'Detailed' },
 ];
 
-const LONG_THRESHOLD = 1500;
+// Warn shy of ChatGPT's 1500-char custom-instructions cap so the user hears
+// about it before they're already over.
+const LONG_THRESHOLD = 1400;
 
 function navigatorCopyKey(): string {
   const platform =
