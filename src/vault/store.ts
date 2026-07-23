@@ -1,5 +1,6 @@
 import { get, set, del } from 'idb-keyval';
 import type { OnboardingDraft, Vault } from './types';
+import { migrateVault } from './packs';
 
 const KEY = 'vault';
 const DRAFT_KEY = 'onboarding-draft';
@@ -8,8 +9,12 @@ export async function saveVault(vault: Vault): Promise<void> {
   await set(KEY, vault);
 }
 
-export async function loadVault(): Promise<Vault | null> {
-  return (await get(KEY)) ?? null;
+export async function loadVault(now: number, newId: string): Promise<Vault | null> {
+  const raw = await get(KEY);
+  if (raw == null) return null;
+  const migrated = migrateVault(raw, now, newId);
+  if (migrated !== raw) await set(KEY, migrated); // persist the upgrade once
+  return migrated;
 }
 
 export async function clearVault(): Promise<void> {
