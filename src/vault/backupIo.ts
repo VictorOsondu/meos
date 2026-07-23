@@ -23,5 +23,7 @@ export function downloadBackup(vault: Vault): void {
  */
 export async function readBackupFile(file: File): Promise<Vault> {
   const text = await file.text();
-  return parseBackup(text);
+  // Impure caller: mint a unique pack id so a restored legacy pack can't
+  // collide with an existing 'restored-pack'.
+  return parseBackup(text, crypto.randomUUID());
 }

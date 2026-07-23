@@ -144,6 +144,61 @@ describe('vaultToBackupJson / parseBackup (v2)', () => {
     expect(() => parseBackup(json)).toThrow(/missing a valid timestamp/);
   });
 
+  it('rejects a vault-level updatedAt of Infinity (JSON 1e999)', () => {
+    const json = `{
+      "app": "meos",
+      "version": 2,
+      "vault": {
+        "identity": { "name": "X", "doing": "y", "styles": [] },
+        "packs": [
+          {
+            "id": "p1", "label": "L", "people": [], "workingOn": "w",
+            "include": { "name": true, "doing": true, "howToHelp": true },
+            "updatedAt": 1, "reviewedAt": 1
+          }
+        ],
+        "activePackId": "p1",
+        "updatedAt": 1e999
+      }
+    }`;
+    expect(() => parseBackup(json)).toThrow(/missing a valid timestamp/);
+  });
+
+  it('falls back pack timestamps to vault stamp when non-finite or negative', () => {
+    const json = `{
+      "app": "meos",
+      "version": 2,
+      "vault": {
+        "identity": { "name": "X", "doing": "y", "styles": [] },
+        "packs": [
+          {
+            "id": "p1", "label": "L", "people": [], "workingOn": "w",
+            "include": { "name": true, "doing": true, "howToHelp": true },
+            "updatedAt": 1e999, "reviewedAt": -5
+          }
+        ],
+        "activePackId": "p1",
+        "updatedAt": 7000
+      }
+    }`;
+    const restored = parseBackup(json);
+    expect(restored.packs[0].updatedAt).toBe(7000);
+    expect(restored.packs[0].reviewedAt).toBe(7000);
+  });
+
+  it('throws the friendly packs error for a v2 backup missing a packs array', () => {
+    const json = JSON.stringify({
+      app: 'meos',
+      version: 2,
+      vault: {
+        identity: { name: 'X', doing: 'y', styles: [] },
+        activePackId: 'p1',
+        updatedAt: 1,
+      },
+    });
+    expect(() => parseBackup(json)).toThrow(/invalid "packs" list/);
+  });
+
   it('repairs: drops unknown style codes in identity', () => {
     const bad = {
       ...mariaVault,

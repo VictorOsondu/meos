@@ -66,8 +66,12 @@ export function parseBackup(json: string, newPackId = 'restored-pack'): Vault {
     throw new Error("That backup is missing its vault data.");
   }
 
-  // Branch on shape: legacy v1 (flat, no packs array) vs. new v2 (identity + packs).
-  const isLegacy = data.version === 1 || !Array.isArray(raw.packs);
+  // Branch on shape: legacy v1 (flat) vs. new v2 (identity + packs).
+  // Legacy = explicit version 1, OR no version field AND no packs array.
+  // A version present and !== 1 goes the v2 path, which validates the packs
+  // array and throws a friendly "invalid packs list" error if it's missing.
+  const isLegacy =
+    data.version === 1 || (data.version === undefined && !Array.isArray(raw.packs));
   if (isLegacy) {
     return migrateLegacyBackup(raw, newPackId);
   }
@@ -84,7 +88,7 @@ function migrateLegacyBackup(raw: Record<string, unknown>, newPackId: string): V
   const doing = requireString(raw, 'doing');
   const workingOn = requireString(raw, 'workingOn');
 
-  if (typeof raw.updatedAt !== 'number' || Number.isNaN(raw.updatedAt)) {
+  if (typeof raw.updatedAt !== 'number' || !Number.isFinite(raw.updatedAt) || raw.updatedAt < 0) {
     throw new Error('That backup is missing a valid timestamp.');
   }
   const stamp = raw.updatedAt;
@@ -127,7 +131,7 @@ function migrateLegacyBackup(raw: Record<string, unknown>, newPackId: string): V
  */
 function parseV2Backup(raw: Record<string, unknown>): Vault {
   // Vault-level timestamp is required and reused as a fallback for packs.
-  if (typeof raw.updatedAt !== 'number' || Number.isNaN(raw.updatedAt)) {
+  if (typeof raw.updatedAt !== 'number' || !Number.isFinite(raw.updatedAt) || raw.updatedAt < 0) {
     throw new Error('That backup is missing a valid timestamp.');
   }
   const vaultStamp = raw.updatedAt;
@@ -214,7 +218,7 @@ function repairStyles(list: unknown[]): CommStyle[] {
 }
 
 function numberOr(v: unknown, fallback: number): number {
-  return typeof v === 'number' && !Number.isNaN(v) ? v : fallback;
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : fallback;
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {
