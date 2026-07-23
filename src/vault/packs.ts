@@ -62,7 +62,11 @@ export function applyDraftToVault(vault: Vault, draft: OnboardingDraft, now: num
 }
 
 export function migrateVault(raw: unknown, now: number, id: string): Vault {
-  if (isRecord(raw) && Array.isArray((raw as { packs?: unknown }).packs)) {
+  // Light detection only — the store holds our own trusted writes (unlike parseBackup,
+  // which fully validates untrusted input). An EMPTY packs array falls through to the
+  // legacy rebuild so a corrupted record can't yield a pack-less vault.
+  if (isRecord(raw) && Array.isArray((raw as { packs?: unknown }).packs)
+      && (raw as { packs: unknown[] }).packs.length > 0) {
     return raw as unknown as Vault; // already new shape
   }
   const r = (isRecord(raw) ? raw : {}) as Record<string, unknown>;

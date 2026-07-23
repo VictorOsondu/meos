@@ -392,6 +392,39 @@ describe('App', () => {
     expect(saved!.activePackId).toBe('pack-1');
   });
 
+  it('deleting the ACTIVE pack reassigns activePackId to a surviving pack', async () => {
+    const twoPack: Vault = {
+      ...makeVault(),
+      packs: [
+        makeVault().packs[0], // pack-1, the active one we will delete
+        {
+          id: 'pack-2',
+          label: 'Work',
+          people: [],
+          workingOn: 'a compiler',
+          include: { name: true, doing: true, howToHelp: true },
+          updatedAt: OLD_STAMP,
+          reviewedAt: OLD_STAMP,
+        },
+      ],
+      activePackId: 'pack-1',
+    };
+    await saveVault(twoPack);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    const section = screen.getByRole('region', { name: /your packs/i });
+    const everyday = within(section).getByRole('listitem', { name: /everyday/i });
+    await user.click(within(everyday).getByRole('button', { name: /delete/i }));
+
+    const saved = await loadVault(Date.now(), 'unused');
+    expect(saved!.packs).toHaveLength(1);
+    expect(saved!.packs[0].id).toBe('pack-2');
+    expect(saved!.activePackId).toBe('pack-2');
+  });
+
   it('creating a new pack switches to it', async () => {
     await saveVault(makeVault());
     const user = userEvent.setup();

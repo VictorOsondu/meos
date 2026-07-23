@@ -92,6 +92,14 @@ describe('migrateVault', () => {
       { name: 'x', doing: 'y', people: [], workingOn: '', styles: [] } as any, NOW, 'p');
     expect(migrateVault(already, NOW, 'ignored')).toBe(already);
   });
+
+  it('recovers a corrupted vault with an EMPTY packs array (falls through to rebuild)', () => {
+    const v = migrateVault(
+      { identity: {}, packs: [], activePackId: 'x', updatedAt: 5 }, NOW, 'p');
+    expect(v.packs).toHaveLength(1);
+    expect(v.packs[0].label).toBe('Everyday');
+    expect(v.activePackId).toBe('p');
+  });
 });
 
 describe('applyDraftToVault', () => {
