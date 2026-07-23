@@ -32,9 +32,19 @@ function makePack(overrides: Partial<Pack> = {}): Pack {
 function Harness({
   identity = makeIdentity(),
   pack = makePack(),
+  packs,
+  now = 0,
+  onSwitchPack = () => {},
+  onMarkReviewed = () => {},
+  onToggleInclude = () => {},
 }: {
   identity?: Identity;
   pack?: Pack;
+  packs?: Pack[];
+  now?: number;
+  onSwitchPack?: (id: string) => void;
+  onMarkReviewed?: (id: string) => void;
+  onToggleInclude?: (id: string, key: 'name' | 'doing' | 'howToHelp') => void;
 }) {
   const [options, setOptions] = useState<BlockOptions>({
     voice: 'first-person',
@@ -44,8 +54,13 @@ function Harness({
     <BlockScreen
       identity={identity}
       pack={pack}
+      packs={packs ?? [pack]}
+      now={now}
       options={options}
       onOptionsChange={setOptions}
+      onSwitchPack={onSwitchPack}
+      onMarkReviewed={onMarkReviewed}
+      onToggleInclude={onToggleInclude}
     />
   );
 }
@@ -136,5 +151,70 @@ describe('BlockScreen', () => {
       length: 'standard',
     }).length;
     expect(screen.getByText(new RegExp(`${len}`))).toBeInTheDocument();
+  });
+
+  it('lists all packs in a switcher and calls onSwitchPack when another is chosen', async () => {
+    const user = userEvent.setup();
+    const onSwitchPack = vi.fn();
+    const packA = makePack({ id: 'pack-1', label: 'Everyday' });
+    const packB = makePack({ id: 'pack-2', label: 'Work' });
+    render(
+      <Harness pack={packA} packs={[packA, packB]} onSwitchPack={onSwitchPack} />,
+    );
+
+    const switcher = screen.getByLabelText(/which context/i) as HTMLSelectElement;
+    expect(switcher.value).toBe('pack-1');
+    expect(
+      screen.getByRole('option', { name: 'Everyday' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Work' })).toBeInTheDocument();
+
+    await user.selectOptions(switcher, 'pack-2');
+    expect(onSwitchPack).toHaveBeenCalledWith('pack-2');
+  });
+
+  it('shows "Last reviewed …" and calls onMarkReviewed when the button is clicked', async () => {
+    const user = userEvent.setup();
+    const onMarkReviewed = vi.fn();
+    const DAY = 24 * 60 * 60 * 1000;
+    const pack = makePack({ id: 'pack-1', reviewedAt: 0 });
+    render(
+      <Harness pack={pack} now={3 * DAY} onMarkReviewed={onMarkReviewed} />,
+    );
+
+    expect(screen.getByText(/last reviewed 3 days ago/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /mark reviewed/i }));
+    expect(onMarkReviewed).toHaveBeenCalledWith('pack-1');
+  });
+
+  it('renders three include checkboxes reflecting pack.include and toggles call onToggleInclude', async () => {
+    const user = userEvent.setup();
+    const onToggleInclude = vi.fn();
+    const pack = makePack({
+      id: 'pack-1',
+      include: { name: true, doing: false, howToHelp: true },
+    });
+    render(<Harness pack={pack} onToggleInclude={onToggleInclude} />);
+
+    const nameBox = screen.getByRole('checkbox', { name: /your name/i });
+    const doingBox = screen.getByRole('checkbox', { name: /what you do/i });
+    const helpBox = screen.getByRole('checkbox', { name: /how to help you/i });
+    expect(nameBox).toBeChecked();
+    expect(doingBox).not.toBeChecked();
+    expect(helpBox).toBeChecked();
+
+    await user.click(doingBox);
+    expect(onToggleInclude).toHaveBeenCalledWith('pack-1', 'doing');
+  });
+
+  it('block text reflects include flags: omits ABOUT ME when name+doing are off', () => {
+    const off = makePack({ include: { name: false, doing: false, howToHelp: true } });
+    const { rerender } = render(<Harness pack={off} />);
+    expect((block() as HTMLTextAreaElement).value).not.toContain('ABOUT ME');
+
+    const on = makePack({ include: { name: true, doing: true, howToHelp: true } });
+    rerender(<Harness pack={on} />);
+    expect((block() as HTMLTextAreaElement).value).toContain('ABOUT ME');
   });
 });

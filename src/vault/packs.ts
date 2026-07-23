@@ -36,6 +36,31 @@ export function buildInitialVault(draft: OnboardingDraft, now: number, id: strin
   return { identity, packs: [pack], activePackId: id, updatedAt: now };
 }
 
+// Merge an onboarding draft back into a vault: identity fields plus the active
+// pack's situational fields. Non-active packs are left byte-identical; the active
+// pack keeps its id/label/include and gets a fresh updatedAt/reviewedAt (an edit
+// counts as a review). Pure — the caller supplies `now`.
+export function applyDraftToVault(vault: Vault, draft: OnboardingDraft, now: number): Vault {
+  const identity: Identity = {
+    name: draft.name, doing: draft.doing, styles: draft.styles,
+    boundaries: draft.boundaries, values: draft.values,
+  };
+  const packs = vault.packs.map((p) =>
+    p.id === vault.activePackId
+      ? {
+          ...p,
+          people: draft.people,
+          workingOn: draft.workingOn,
+          goals: draft.goals,
+          rightNow: draft.rightNow,
+          updatedAt: now,
+          reviewedAt: now,
+        }
+      : p,
+  );
+  return { identity, packs, activePackId: vault.activePackId, updatedAt: now };
+}
+
 export function migrateVault(raw: unknown, now: number, id: string): Vault {
   if (isRecord(raw) && Array.isArray((raw as { packs?: unknown }).packs)) {
     return raw as unknown as Vault; // already new shape

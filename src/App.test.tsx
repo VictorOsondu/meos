@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, it, expect, vi } from 'vitest';
 import App from './App';
 import {
-  clearVault, saveVault, saveDraft, clearDraft, loadDraft,
+  clearVault, loadVault, saveVault, saveDraft, clearDraft, loadDraft,
 } from './vault/store';
 import type { Vault } from './vault/types';
 
@@ -299,6 +299,52 @@ describe('App', () => {
 
     await screen.findByRole('heading', { name: /your context block/i });
     expect(screen.queryByText(/it's been a while/i)).not.toBeInTheDocument();
+  });
+
+  it('editing the active pack leaves a second pack byte-identical', async () => {
+    const packB = {
+      id: 'pack-2',
+      label: 'Work',
+      people: [{ name: 'Grace', who: 'mentor' }],
+      workingOn: 'a compiler',
+      include: { name: false, doing: true, howToHelp: false },
+      updatedAt: OLD_STAMP,
+      reviewedAt: OLD_STAMP,
+    };
+    const twoPack: Vault = {
+      ...makeVault({ rightNow: 'Buried in filings' }),
+      packs: [
+        makeVault({ rightNow: 'Buried in filings' }).packs[0],
+        packB,
+      ],
+      activePackId: 'pack-1',
+    };
+    await saveVault(twoPack);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    // Edit a situational field on the active pack (pack-1).
+    const card = screen.getByRole('region', { name: /^right now$/i });
+    await user.click(within(card).getByRole('button', { name: /edit/i }));
+    const box = await screen.findByDisplayValue('Buried in filings');
+    await user.clear(box);
+    await user.type(box, 'Prepping a client pitch');
+    await user.click(screen.getByRole('button', { name: /save & close/i }));
+
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    const saved = await loadVault(Date.now(), 'unused');
+    expect(saved).not.toBeNull();
+    const b = saved!.packs.find((p) => p.id === 'pack-2')!;
+    expect(b).toEqual(packB); // byte-identical, include flags intact
+    const a = saved!.packs.find((p) => p.id === 'pack-1')!;
+    expect(a.id).toBe('pack-1');
+    expect(a.label).toBe('Everyday');
+    expect(a.include).toEqual({ name: true, doing: true, howToHelp: true });
+    expect(a.rightNow).toBe('Prepping a client pitch');
+    expect(saved!.activePackId).toBe('pack-1');
   });
 
   it('install guide copies the SAME text the block screen currently shows', async () => {

@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { BlockOptions, Identity, Pack, Vault } from './vault/types';
+import type { BlockOptions, Pack, Vault } from './vault/types';
 import type { OnboardingDraft } from './vault/types';
 import {
   clearVault, loadVault, saveVault,
   saveDraft, loadDraft, clearDraft,
 } from './vault/store';
-import { buildInitialVault } from './vault/packs';
+import { buildInitialVault, applyDraftToVault, markReviewed } from './vault/packs';
 import { Onboarding } from './onboarding/Onboarding';
 import { Landing } from './landing/Landing';
 import { BlockScreen } from './block/BlockScreen';
@@ -66,12 +66,18 @@ function BlockView({
   onEdit,
   onRestore,
   onAbout,
+  onSwitchPack,
+  onMarkReviewed,
+  onToggleInclude,
 }: {
   vault: Vault;
   onStartOver: () => void;
   onEdit: (section?: string) => void;
   onRestore: (vault: Vault) => void;
   onAbout: () => void;
+  onSwitchPack: (id: string) => void;
+  onMarkReviewed: (id: string) => void;
+  onToggleInclude: (id: string, key: 'name' | 'doing' | 'howToHelp') => void;
 }) {
   const [options, setOptions] = useState<BlockOptions>({
     voice: 'first-person',
@@ -193,8 +199,13 @@ function BlockView({
         <BlockScreen
           identity={vault.identity}
           pack={activePack}
+          packs={vault.packs}
+          now={now}
           options={options}
           onOptionsChange={setOptions}
+          onSwitchPack={onSwitchPack}
+          onMarkReviewed={onMarkReviewed}
+          onToggleInclude={onToggleInclude}
           embedded
         />
 
@@ -291,32 +302,9 @@ function App() {
   // into identity + the active pack without disturbing any other packs.
   async function handleComplete(draft: OnboardingDraft) {
     const now = Date.now();
-    let full: Vault;
-    if (vault) {
-      const identity: Identity = {
-        name: draft.name,
-        doing: draft.doing,
-        styles: draft.styles,
-        boundaries: draft.boundaries,
-        values: draft.values,
-      };
-      const packs = vault.packs.map((p) =>
-        p.id === vault.activePackId
-          ? {
-              ...p,
-              people: draft.people,
-              workingOn: draft.workingOn,
-              goals: draft.goals,
-              rightNow: draft.rightNow,
-              updatedAt: now,
-              reviewedAt: now,
-            }
-          : p,
-      );
-      full = { identity, packs, activePackId: vault.activePackId, updatedAt: now };
-    } else {
-      full = buildInitialVault(draft, now, newId());
-    }
+    const full: Vault = vault
+      ? applyDraftToVault(vault, draft, now)
+      : buildInitialVault(draft, now, newId());
     await saveVault(full);
     await clearDraft();
     setDraft(null);
@@ -330,6 +318,42 @@ function App() {
     setDraft(null);
     setVault(restored);
     setScreen('block');
+  }
+
+  // Persist a new vault and reflect it in state (mirror of the save/setVault
+  // pattern used above). Used by the pack switcher / freshness / sensitivity
+  // handlers, which each build a fresh vault immutably.
+  async function persist(next: Vault) {
+    await saveVault(next);
+    setVault(next);
+  }
+
+  // Switching packs is not editing — leave every pack's timestamps alone. Bump
+  // the vault-level updatedAt so the active choice survives reload.
+  function handleSwitchPack(id: string) {
+    if (!vault) return;
+    void persist({ ...vault, activePackId: id, updatedAt: Date.now() });
+  }
+
+  // Explicit "mark reviewed": bump only that pack's reviewedAt.
+  function handleMarkReviewed(id: string) {
+    if (!vault) return;
+    const now = Date.now();
+    const packs = vault.packs.map((p) => (p.id === id ? markReviewed(p, now) : p));
+    void persist({ ...vault, packs, updatedAt: now });
+  }
+
+  // Toggling a sensitivity flag is a config edit (bump updatedAt) but NOT a
+  // review of your life (leave reviewedAt untouched).
+  function handleToggleInclude(id: string, key: 'name' | 'doing' | 'howToHelp') {
+    if (!vault) return;
+    const now = Date.now();
+    const packs = vault.packs.map((p) =>
+      p.id === id
+        ? { ...p, include: { ...p.include, [key]: !p.include[key] }, updatedAt: now }
+        : p,
+    );
+    void persist({ ...vault, packs, updatedAt: now });
   }
 
   async function handleStartOver() {
@@ -393,6 +417,9 @@ function App() {
         }}
         onRestore={handleRestore}
         onAbout={() => openAbout('block')}
+        onSwitchPack={handleSwitchPack}
+        onMarkReviewed={handleMarkReviewed}
+        onToggleInclude={handleToggleInclude}
       />
     );
   }

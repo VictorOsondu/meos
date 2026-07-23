@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { createPack, clonePack, markReviewed, buildInitialVault, migrateVault, DEFAULT_INCLUDE } from './packs';
-import type { OnboardingDraft, Pack } from './types';
+import { createPack, clonePack, markReviewed, buildInitialVault, migrateVault, applyDraftToVault, DEFAULT_INCLUDE } from './packs';
+import type { OnboardingDraft, Pack, Vault } from './types';
 
 const NOW = 1_700_000_000_000;
 
@@ -91,5 +91,64 @@ describe('migrateVault', () => {
     const already = buildInitialVault(
       { name: 'x', doing: 'y', people: [], workingOn: '', styles: [] } as any, NOW, 'p');
     expect(migrateVault(already, NOW, 'ignored')).toBe(already);
+  });
+});
+
+describe('applyDraftToVault', () => {
+  function twoPackVault(): Vault {
+    const packA: Pack = {
+      id: 'a', label: 'Everyday', people: [{ name: 'Tom', who: 'husband' }],
+      workingOn: 'a book', goals: 'finish', rightNow: 'tired',
+      include: { name: true, doing: true, howToHelp: true },
+      updatedAt: 1, reviewedAt: 1,
+    };
+    const packB: Pack = {
+      id: 'b', label: 'Work', people: [{ name: 'Sam', who: 'boss' }],
+      workingOn: 'launch', goals: 'grow', rightNow: 'busy',
+      include: { name: false, doing: true, howToHelp: false },
+      updatedAt: 2, reviewedAt: 2,
+    };
+    return {
+      identity: { name: 'Ada', doing: 'I build', styles: ['no-fluff'] },
+      packs: [packA, packB], activePackId: 'a', updatedAt: 1,
+    };
+  }
+
+  const draft: OnboardingDraft = {
+    name: 'Ada 2', doing: 'I build better', people: [{ name: 'Tom', who: 'partner' }],
+    workingOn: 'a novel', styles: ['warm-encouraging'], goals: 'ship',
+    rightNow: 'focused', boundaries: 'no jargon', values: 'candor',
+  };
+
+  it('merges the draft into identity + the active pack, stamping updatedAt/reviewedAt', () => {
+    const v = applyDraftToVault(twoPackVault(), draft, NOW);
+    expect(v.identity).toEqual({
+      name: 'Ada 2', doing: 'I build better', styles: ['warm-encouraging'],
+      boundaries: 'no jargon', values: 'candor',
+    });
+    const a = v.packs.find((p) => p.id === 'a')!;
+    expect(a).toMatchObject({
+      people: [{ name: 'Tom', who: 'partner' }], workingOn: 'a novel',
+      goals: 'ship', rightNow: 'focused', updatedAt: NOW, reviewedAt: NOW,
+    });
+    expect(v.updatedAt).toBe(NOW);
+    expect(v.activePackId).toBe('a');
+  });
+
+  it('preserves the active pack id, label, and include flags', () => {
+    const v = applyDraftToVault(twoPackVault(), draft, NOW);
+    const a = v.packs.find((p) => p.id === 'a')!;
+    expect(a.id).toBe('a');
+    expect(a.label).toBe('Everyday');
+    expect(a.include).toEqual({ name: true, doing: true, howToHelp: true });
+  });
+
+  it('leaves non-active packs byte-identical (including include flags)', () => {
+    const original = twoPackVault();
+    const before = original.packs.find((p) => p.id === 'b')!;
+    const v = applyDraftToVault(original, draft, NOW);
+    const after = v.packs.find((p) => p.id === 'b')!;
+    expect(after).toEqual(before);
+    expect(after.include).toEqual({ name: false, doing: true, howToHelp: false });
   });
 });
