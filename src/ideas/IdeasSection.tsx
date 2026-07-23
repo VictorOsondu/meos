@@ -10,7 +10,11 @@ interface IdeasSectionProps {
 type CopyState = 'idle' | 'copied' | 'failed';
 
 export function IdeasSection({ vault }: IdeasSectionProps) {
-  const starters = generatePromptStarters(vault);
+  const activePack =
+    vault.packs.find((p) => p.id === vault.activePackId) ?? vault.packs[0];
+  const starters = activePack
+    ? generatePromptStarters(vault.identity, activePack)
+    : [];
   // Per-item transient copy state, keyed by index.
   const [copyStates, setCopyStates] = useState<Record<number, CopyState>>({});
 

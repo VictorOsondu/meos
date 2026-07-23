@@ -3,14 +3,28 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { IdeasSection } from './IdeasSection';
 import { generatePromptStarters } from './promptStarters';
-import type { Vault } from '../vault/types';
+import type { Identity, Pack, Vault } from '../vault/types';
 
-const vault: Vault = {
+const identity: Identity = {
   name: 'a nurse',
   doing: 'I run a small night-shift ward',
+  styles: ['warm-encouraging'],
+};
+
+const pack: Pack = {
+  id: 'p',
+  label: 'Work',
   people: [{ name: 'Tom', who: 'husband' }],
   workingOn: 'getting my sleep schedule back on track',
-  styles: ['warm-encouraging'],
+  include: { name: true, doing: true, howToHelp: true },
+  updatedAt: 0,
+  reviewedAt: 0,
+};
+
+const vault: Vault = {
+  identity,
+  packs: [pack],
+  activePackId: 'p',
   updatedAt: 0,
 };
 
@@ -18,7 +32,7 @@ describe('IdeasSection', () => {
   it('renders the heading and at least one starter', () => {
     render(<IdeasSection vault={vault} />);
     expect(screen.getByText(/ideas to try/i)).toBeInTheDocument();
-    const first = generatePromptStarters(vault)[0];
+    const first = generatePromptStarters(identity, pack)[0];
     expect(screen.getByText(first)).toBeInTheDocument();
   });
 
@@ -30,7 +44,7 @@ describe('IdeasSection', () => {
     });
     render(<IdeasSection vault={vault} />);
 
-    const first = generatePromptStarters(vault)[0];
+    const first = generatePromptStarters(identity, pack)[0];
     const copyButtons = screen.getAllByRole('button', { name: /copy/i });
     await user.click(copyButtons[0]);
 

@@ -1,4 +1,4 @@
-import type { CommStyle, Vault } from './types';
+import type { CommStyle, Identity, Pack } from './types';
 
 const STYLE_LABELS: Record<CommStyle, string> = {
   'short-direct': 'Short & direct',
@@ -13,56 +13,74 @@ const isBlank = (v?: string): boolean => !v || v.trim() === '';
 const clean = (v?: string): string => (v ?? '').trim();
 
 /**
- * Pure: render a vault as readable markdown. Populated fields only; empty ones
- * are skipped and no empty headers are emitted. No IO, no Date.now.
+ * Pure: render identity + all packs as readable markdown. This is the user's
+ * full personal export ("download my stuff"), so it renders EVERY pack and does
+ * NOT apply per-pack `include` gating (that gating is only for the pasteable
+ * Context Block). Populated fields only; empty ones are skipped and no empty
+ * headers are emitted. No IO, no Date.now.
  */
-export function vaultToMarkdown(vault: Vault): string {
+export function vaultToMarkdown(identity: Identity, packs: Pack[]): string {
   const sections: string[] = [];
 
-  const title = isBlank(vault.name) ? '# My Context' : `# ${clean(vault.name)}'s Context`;
+  const title = isBlank(identity.name)
+    ? '# My Context'
+    : `# ${clean(identity.name)}'s Context`;
 
-  // Me (name + doing)
+  // Me (name + doing) — identity, rendered once.
   const meLines: string[] = [];
-  if (!isBlank(vault.name)) meLines.push(clean(vault.name));
-  if (!isBlank(vault.doing)) meLines.push(clean(vault.doing));
+  if (!isBlank(identity.name)) meLines.push(clean(identity.name));
+  if (!isBlank(identity.doing)) meLines.push(clean(identity.doing));
   if (meLines.length) sections.push(section('Me', meLines.join('\n')));
 
-  // My people
-  const people = vault.people.filter((p) => !isBlank(p.name));
-  if (people.length) {
-    const body = people
-      .map((p) => (isBlank(p.who) ? `- ${clean(p.name)}` : `- ${clean(p.name)} — ${clean(p.who)}`))
-      .join('\n');
-    sections.push(section('My people', body));
+  // How to help me (styles + optional boundaries + values) — identity, once.
+  const helpLines: string[] = [];
+  for (const s of identity.styles) {
+    const label = STYLE_LABELS[s];
+    if (label) helpLines.push(`- ${label}`);
   }
+  if (!isBlank(identity.boundaries)) helpLines.push(`- ${clean(identity.boundaries)}`);
+  if (!isBlank(identity.values)) helpLines.push(`- ${clean(identity.values)}`);
+  if (helpLines.length) sections.push(section('How to help me', helpLines.join('\n')));
 
-  // What I'm working toward (workingOn + optional goals)
-  const towardLines: string[] = [];
-  if (!isBlank(vault.workingOn)) towardLines.push(clean(vault.workingOn));
-  if (!isBlank(vault.goals)) towardLines.push(clean(vault.goals));
-  if (towardLines.length) {
-    sections.push(section("What I'm working toward", towardLines.join('\n')));
+  // Each pack as its own section (ungated).
+  for (const pack of packs) {
+    sections.push(packSection(pack));
   }
-
-  // Right now
-  if (!isBlank(vault.rightNow)) sections.push(section('Right now', clean(vault.rightNow)));
-
-  // My style
-  const styleLines = vault.styles
-    .map((s) => STYLE_LABELS[s])
-    .filter(Boolean)
-    .map((label) => `- ${label}`);
-  if (styleLines.length) sections.push(section('My style', styleLines.join('\n')));
-
-  // My boundaries
-  if (!isBlank(vault.boundaries)) sections.push(section('My boundaries', clean(vault.boundaries)));
-
-  // What matters to me
-  if (!isBlank(vault.values)) sections.push(section('What matters to me', clean(vault.values)));
 
   return [title, ...sections].join('\n\n') + '\n';
 }
 
+function packSection(pack: Pack): string {
+  const lines: string[] = [];
+
+  // My people
+  const people = pack.people.filter((p) => !isBlank(p.name));
+  if (people.length) {
+    const body = people
+      .map((p) => (isBlank(p.who) ? `- ${clean(p.name)}` : `- ${clean(p.name)} — ${clean(p.who)}`))
+      .join('\n');
+    lines.push(sub('My people', body));
+  }
+
+  // What I'm working toward (workingOn + optional goals)
+  const towardLines: string[] = [];
+  if (!isBlank(pack.workingOn)) towardLines.push(clean(pack.workingOn));
+  if (!isBlank(pack.goals)) towardLines.push(clean(pack.goals));
+  if (towardLines.length) {
+    lines.push(sub("What I'm working toward", towardLines.join('\n')));
+  }
+
+  // Right now
+  if (!isBlank(pack.rightNow)) lines.push(sub('Right now', clean(pack.rightNow)));
+
+  const heading = isBlank(pack.label) ? '## Pack' : `## ${clean(pack.label)}`;
+  return [heading, ...lines].join('\n\n');
+}
+
 function section(header: string, body: string): string {
   return `## ${header}\n\n${body}`;
+}
+
+function sub(header: string, body: string): string {
+  return `### ${header}\n\n${body}`;
 }
