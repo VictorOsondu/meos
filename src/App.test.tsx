@@ -347,6 +347,69 @@ describe('App', () => {
     expect(saved!.activePackId).toBe('pack-1');
   });
 
+  it('the last pack cannot be deleted (delete control is disabled)', async () => {
+    await saveVault(makeVault());
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    const section = screen.getByRole('region', { name: /your packs/i });
+    const del = within(section).queryByRole('button', { name: /delete/i });
+    if (del) expect(del).toBeDisabled();
+    else expect(del).not.toBeInTheDocument();
+  });
+
+  it('deleting a non-active pack removes it and keeps the active pack', async () => {
+    const twoPack: Vault = {
+      ...makeVault(),
+      packs: [
+        makeVault().packs[0],
+        {
+          id: 'pack-2',
+          label: 'Work',
+          people: [],
+          workingOn: 'a compiler',
+          include: { name: true, doing: true, howToHelp: true },
+          updatedAt: OLD_STAMP,
+          reviewedAt: OLD_STAMP,
+        },
+      ],
+      activePackId: 'pack-1',
+    };
+    await saveVault(twoPack);
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    const section = screen.getByRole('region', { name: /your packs/i });
+    const work = within(section).getByRole('listitem', { name: /work/i });
+    await user.click(within(work).getByRole('button', { name: /delete/i }));
+
+    const saved = await loadVault(Date.now(), 'unused');
+    expect(saved!.packs).toHaveLength(1);
+    expect(saved!.packs[0].id).toBe('pack-1');
+    expect(saved!.activePackId).toBe('pack-1');
+  });
+
+  it('creating a new pack switches to it', async () => {
+    await saveVault(makeVault());
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('heading', { name: /your context block/i });
+
+    const section = screen.getByRole('region', { name: /your packs/i });
+    await user.type(within(section).getByLabelText(/new pack name/i), 'Travel');
+    await user.click(within(section).getByRole('button', { name: /add pack/i }));
+
+    const saved = await loadVault(Date.now(), 'unused');
+    expect(saved!.packs).toHaveLength(2);
+    const created = saved!.packs.find((p) => p.label === 'Travel')!;
+    expect(created).toBeTruthy();
+    expect(saved!.activePackId).toBe(created.id);
+  });
+
   it('install guide copies the SAME text the block screen currently shows', async () => {
     await saveVault(makeVault());
     const user = userEvent.setup();

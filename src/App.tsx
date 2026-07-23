@@ -5,7 +5,9 @@ import {
   clearVault, loadVault, saveVault,
   saveDraft, loadDraft, clearDraft,
 } from './vault/store';
-import { buildInitialVault, applyDraftToVault, markReviewed } from './vault/packs';
+import {
+  buildInitialVault, applyDraftToVault, markReviewed, createPack, clonePack,
+} from './vault/packs';
 import { Onboarding } from './onboarding/Onboarding';
 import { Landing } from './landing/Landing';
 import { BlockScreen } from './block/BlockScreen';
@@ -69,6 +71,10 @@ function BlockView({
   onSwitchPack,
   onMarkReviewed,
   onToggleInclude,
+  onCreatePack,
+  onClonePack,
+  onRenamePack,
+  onDeletePack,
 }: {
   vault: Vault;
   onStartOver: () => void;
@@ -78,6 +84,10 @@ function BlockView({
   onSwitchPack: (id: string) => void;
   onMarkReviewed: (id: string) => void;
   onToggleInclude: (id: string, key: 'name' | 'doing' | 'howToHelp') => void;
+  onCreatePack: (label: string) => void;
+  onClonePack: (id: string) => void;
+  onRenamePack: (id: string, label: string) => void;
+  onDeletePack: (id: string) => void;
 }) {
   const [options, setOptions] = useState<BlockOptions>({
     voice: 'first-person',
@@ -194,7 +204,16 @@ function BlockView({
           </div>
         )}
 
-        <VaultReview vault={vault} onEdit={onEdit} embedded />
+        <VaultReview
+          vault={vault}
+          onEdit={onEdit}
+          onCreatePack={onCreatePack}
+          onClonePack={onClonePack}
+          onRenamePack={onRenamePack}
+          onDeletePack={onDeletePack}
+          onSwitchPack={onSwitchPack}
+          embedded
+        />
 
         <BlockScreen
           identity={vault.identity}
@@ -356,6 +375,54 @@ function App() {
     void persist({ ...vault, packs, updatedAt: now });
   }
 
+  // Pack manager. Create/clone switch to the new pack; delete reassigns the
+  // active pack if needed and is a hard no-op on the last remaining pack. Ids
+  // via newId(), timestamps via Date.now() — kept here in the impure shell.
+  function handleCreatePack(label: string) {
+    if (!vault) return;
+    const now = Date.now();
+    const p = createPack(label.trim() || 'New pack', now, newId());
+    void persist({
+      ...vault,
+      packs: [...vault.packs, p],
+      activePackId: p.id,
+      updatedAt: now,
+    });
+  }
+
+  function handleClonePack(srcId: string) {
+    if (!vault) return;
+    const src = vault.packs.find((p) => p.id === srcId);
+    if (!src) return;
+    const now = Date.now();
+    const p = clonePack(src, `${src.label} copy`, now, newId());
+    void persist({
+      ...vault,
+      packs: [...vault.packs, p],
+      activePackId: p.id,
+      updatedAt: now,
+    });
+  }
+
+  function handleRenamePack(id: string, label: string) {
+    if (!vault) return;
+    const trimmed = label.trim();
+    if (!trimmed) return;
+    const packs = vault.packs.map((p) =>
+      p.id === id ? { ...p, label: trimmed } : p,
+    );
+    void persist({ ...vault, packs, updatedAt: Date.now() });
+  }
+
+  function handleDeletePack(id: string) {
+    if (!vault) return;
+    if (vault.packs.length <= 1) return; // never delete the last pack
+    const packs = vault.packs.filter((p) => p.id !== id);
+    const activePackId =
+      vault.activePackId === id ? packs[0].id : vault.activePackId;
+    void persist({ ...vault, packs, activePackId, updatedAt: Date.now() });
+  }
+
   async function handleStartOver() {
     await clearVault();
     await clearDraft();
@@ -420,6 +487,10 @@ function App() {
         onSwitchPack={handleSwitchPack}
         onMarkReviewed={handleMarkReviewed}
         onToggleInclude={handleToggleInclude}
+        onCreatePack={handleCreatePack}
+        onClonePack={handleClonePack}
+        onRenamePack={handleRenamePack}
+        onDeletePack={handleDeletePack}
       />
     );
   }
