@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { createPack, clonePack, markReviewed, buildInitialVault, DEFAULT_INCLUDE } from './packs';
+import { createPack, clonePack, markReviewed, buildInitialVault, migrateVault, DEFAULT_INCLUDE } from './packs';
 import type { OnboardingDraft, Pack } from './types';
 
 const NOW = 1_700_000_000_000;
@@ -66,5 +66,30 @@ describe('buildInitialVault', () => {
     });
     expect(v.activePackId).toBe('pack-1');
     expect(v.updatedAt).toBe(NOW);
+  });
+});
+
+describe('migrateVault', () => {
+  const legacy = {
+    name: 'Ada', doing: 'I build', people: [{ name: 'Tom', who: 'husband' }],
+    workingOn: 'a book', styles: ['no-fluff'], goals: 'finish',
+    rightNow: 'tired', boundaries: 'no preaching', values: 'honesty',
+    updatedAt: 42,
+  };
+
+  it('detects a legacy vault and splits it, preserving updatedAt as reviewedAt', () => {
+    const v = migrateVault(legacy, NOW, 'pack-1');
+    expect(v.identity.name).toBe('Ada');
+    expect(v.packs[0]).toMatchObject({
+      label: 'Everyday', workingOn: 'a book',
+      updatedAt: 42, reviewedAt: 42,
+    });
+    expect(v.activePackId).toBe('pack-1');
+  });
+
+  it('returns an already-migrated vault unchanged', () => {
+    const already = buildInitialVault(
+      { name: 'x', doing: 'y', people: [], workingOn: '', styles: [] } as any, NOW, 'p');
+    expect(migrateVault(already, NOW, 'ignored')).toBe(already);
   });
 });

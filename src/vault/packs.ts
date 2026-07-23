@@ -35,3 +35,29 @@ export function buildInitialVault(draft: OnboardingDraft, now: number, id: strin
   };
   return { identity, packs: [pack], activePackId: id, updatedAt: now };
 }
+
+export function migrateVault(raw: unknown, now: number, id: string): Vault {
+  if (isRecord(raw) && Array.isArray((raw as { packs?: unknown }).packs)) {
+    return raw as unknown as Vault; // already new shape
+  }
+  const r = (isRecord(raw) ? raw : {}) as Record<string, unknown>;
+  const identity: Identity = {
+    name: str(r.name), doing: str(r.doing),
+    styles: Array.isArray(r.styles) ? (r.styles as Identity['styles']) : [],
+    boundaries: optStr(r.boundaries), values: optStr(r.values),
+  };
+  const stamp = typeof r.updatedAt === 'number' ? r.updatedAt : now;
+  const pack: Pack = {
+    id, label: 'Everyday',
+    people: Array.isArray(r.people) ? (r.people as Pack['people']) : [],
+    workingOn: str(r.workingOn), goals: optStr(r.goals), rightNow: optStr(r.rightNow),
+    include: { ...DEFAULT_INCLUDE }, updatedAt: stamp, reviewedAt: stamp,
+  };
+  return { identity, packs: [pack], activePackId: id, updatedAt: now };
+}
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+function str(v: unknown): string { return typeof v === 'string' ? v : ''; }
+function optStr(v: unknown): string | undefined { return typeof v === 'string' ? v : undefined; }
