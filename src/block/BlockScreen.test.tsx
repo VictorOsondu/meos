@@ -4,28 +4,49 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { BlockScreen } from './BlockScreen';
 import { generateContextBlock } from '../vault/generateContextBlock';
-import type { BlockOptions, Vault } from '../vault/types';
+import type { BlockOptions, Identity, Pack } from '../vault/types';
 
-function makeVault(overrides: Partial<Vault> = {}): Vault {
+function makeIdentity(overrides: Partial<Identity> = {}): Identity {
   return {
     name: 'Maria',
     doing: 'I keep books for small shops.',
+    styles: ['short-direct'],
+    ...overrides,
+  };
+}
+
+function makePack(overrides: Partial<Pack> = {}): Pack {
+  return {
+    id: 'pack-1',
+    label: 'Everyday',
     people: [{ name: 'Tom', who: 'husband' }],
     workingOn: 'Grow to ten clients.',
-    styles: ['short-direct'],
+    include: { name: true, doing: true, howToHelp: true },
     updatedAt: 0,
+    reviewedAt: 0,
     ...overrides,
   };
 }
 
 // Controlled harness: holds the options state BlockScreen now expects as props.
-function Harness({ vault }: { vault: Vault }) {
+function Harness({
+  identity = makeIdentity(),
+  pack = makePack(),
+}: {
+  identity?: Identity;
+  pack?: Pack;
+}) {
   const [options, setOptions] = useState<BlockOptions>({
     voice: 'first-person',
     length: 'standard',
   });
   return (
-    <BlockScreen vault={vault} options={options} onOptionsChange={setOptions} />
+    <BlockScreen
+      identity={identity}
+      pack={pack}
+      options={options}
+      onOptionsChange={setOptions}
+    />
   );
 }
 
@@ -35,13 +56,14 @@ function block() {
 
 describe('BlockScreen', () => {
   it('renders the generated block text containing the vault name', () => {
-    render(<Harness vault={makeVault()} />);
+    render(<Harness />);
     expect((block() as HTMLTextAreaElement).value).toContain('Maria');
   });
 
   it('warns before the 1500-char ChatGPT limit is reached, not after', () => {
-    const vault = makeVault({ doing: 'x'.repeat(1260) });
-    const len = generateContextBlock(vault, {
+    const identity = makeIdentity({ doing: 'x'.repeat(1260) });
+    const pack = makePack();
+    const len = generateContextBlock(identity, pack, {
       voice: 'first-person',
       length: 'standard',
     }).length;
@@ -49,14 +71,13 @@ describe('BlockScreen', () => {
     expect(len).toBeGreaterThan(1400);
     expect(len).toBeLessThanOrEqual(1500);
 
-    render(<Harness vault={vault} />);
+    render(<Harness identity={identity} pack={pack} />);
     expect(screen.getByText(/try\s+compact/i)).toBeInTheDocument();
   });
 
   it('switching length to Compact changes the rendered text', async () => {
     const user = userEvent.setup();
-    const vault = makeVault();
-    render(<Harness vault={vault} />);
+    render(<Harness />);
 
     const before = (block() as HTMLTextAreaElement).value;
     expect(before).toContain('MY PEOPLE');
@@ -70,7 +91,7 @@ describe('BlockScreen', () => {
 
   it('switching voice to third-person shows "The user is" in the text', async () => {
     const user = userEvent.setup();
-    render(<Harness vault={makeVault()} />);
+    render(<Harness />);
 
     expect((block() as HTMLTextAreaElement).value).not.toContain('The user is');
 
@@ -80,10 +101,14 @@ describe('BlockScreen', () => {
   });
 
   it('reflects current options live in the block text', () => {
-    const vault = makeVault();
-    render(<Harness vault={vault} />);
+    const identity = makeIdentity();
+    const pack = makePack();
+    render(<Harness identity={identity} pack={pack} />);
     expect((block() as HTMLTextAreaElement).value).toBe(
-      generateContextBlock(vault, { voice: 'first-person', length: 'standard' }),
+      generateContextBlock(identity, pack, {
+        voice: 'first-person',
+        length: 'standard',
+      }),
     );
   });
 
@@ -94,7 +119,7 @@ describe('BlockScreen', () => {
       value: { writeText },
       configurable: true,
     });
-    render(<Harness vault={makeVault()} />);
+    render(<Harness />);
 
     await user.click(screen.getByRole('button', { name: /copy/i }));
 
@@ -105,8 +130,8 @@ describe('BlockScreen', () => {
   });
 
   it('shows a live character count', () => {
-    render(<Harness vault={makeVault()} />);
-    const len = generateContextBlock(makeVault(), {
+    render(<Harness />);
+    const len = generateContextBlock(makeIdentity(), makePack(), {
       voice: 'first-person',
       length: 'standard',
     }).length;

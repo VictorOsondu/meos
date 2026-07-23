@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import type { CommStyle, OnboardingDraft, Person, Vault } from '../vault/types';
+import type { CommStyle, OnboardingDraft, Person } from '../vault/types';
 import { parseImportedText } from './importText';
 import { questions, sessionLabels, styleOptions } from './questions';
 import type { Question } from './questions';
 
 interface OnboardingProps {
-  onComplete: (vault: Omit<Vault, 'updatedAt'>) => void;
-  initial?: Omit<Vault, 'updatedAt'>;
+  onComplete: (draft: OnboardingDraft) => void;
+  initial?: OnboardingDraft;
   // Called on each step advance with the answers collected so far, so the host
   // can persist an in-progress draft. Kept as DI so the component stays pure.
   onDraftChange?: (draft: OnboardingDraft) => void;

@@ -7,14 +7,35 @@ import {
 } from './vault/store';
 import type { Vault } from './vault/types';
 
-const sampleVault: Vault = {
-  name: 'Ada Lovelace',
-  doing: 'I write about analytical engines',
-  people: [{ name: 'Charles', who: 'collaborator' }],
-  workingOn: 'the first algorithm',
-  styles: ['short-direct'],
-  updatedAt: 1_700_000_000_000,
-};
+const OLD_STAMP = 1_700_000_000_000;
+
+// Build a new-shape (identity + packs) vault. `stamp` drives the active pack's
+// reviewedAt (freshness) as well as vault/pack updatedAt; `rightNow` is the one
+// situational field some tests seed for the per-card edit / refresh-nudge flows.
+function makeVault(opts: { stamp?: number; rightNow?: string } = {}): Vault {
+  const stamp = opts.stamp ?? OLD_STAMP;
+  return {
+    identity: {
+      name: 'Ada Lovelace',
+      doing: 'I write about analytical engines',
+      styles: ['short-direct'],
+    },
+    packs: [
+      {
+        id: 'pack-1',
+        label: 'Everyday',
+        people: [{ name: 'Charles', who: 'collaborator' }],
+        workingOn: 'the first algorithm',
+        rightNow: opts.rightNow,
+        include: { name: true, doing: true, howToHelp: true },
+        updatedAt: stamp,
+        reviewedAt: stamp,
+      },
+    ],
+    activePackId: 'pack-1',
+    updatedAt: stamp,
+  };
+}
 
 describe('App', () => {
   beforeEach(async () => {
@@ -30,7 +51,7 @@ describe('App', () => {
   });
 
   it('boots directly into the block screen when a vault is already saved', async () => {
-    await saveVault(sampleVault);
+    await saveVault(makeVault());
     render(<App />);
 
     // Block screen renders the context block; the saved name appears in it.
@@ -100,7 +121,7 @@ describe('App', () => {
   });
 
   it('opens About from the block screen and Back returns to the block screen', async () => {
-    await saveVault(sampleVault);
+    await saveVault(makeVault());
     const user = userEvent.setup();
     render(<App />);
 
@@ -125,7 +146,7 @@ describe('App', () => {
   });
 
   it('Start over asks for confirmation and Cancel keeps everything', async () => {
-    await saveVault(sampleVault);
+    await saveVault(makeVault());
     const user = userEvent.setup();
     render(<App />);
 
@@ -149,7 +170,7 @@ describe('App', () => {
   });
 
   it('Start over deletes the vault and draft only after confirming', async () => {
-    await saveVault(sampleVault);
+    await saveVault(makeVault());
     await saveDraft({
       name: 'Maria',
       doing: '',
@@ -176,7 +197,7 @@ describe('App', () => {
   });
 
   it('per-card Edit opens onboarding at that question and Cancel returns to the block', async () => {
-    await saveVault({ ...sampleVault, rightNow: 'Buried in filings' });
+    await saveVault(makeVault({ rightNow: 'Buried in filings' }));
     const user = userEvent.setup();
     render(<App />);
 
@@ -199,7 +220,7 @@ describe('App', () => {
   });
 
   it('Save & close from a per-card edit updates the block immediately', async () => {
-    await saveVault({ ...sampleVault, rightNow: 'Buried in filings' });
+    await saveVault(makeVault({ rightNow: 'Buried in filings' }));
     const user = userEvent.setup();
     render(<App />);
 
@@ -219,7 +240,7 @@ describe('App', () => {
   });
 
   it('data card speaks plainly: "Back up" button, no JSON, no "vault"', async () => {
-    await saveVault(sampleVault);
+    await saveVault(makeVault());
     render(<App />);
 
     await screen.findByRole('heading', { name: /your context block/i });
@@ -239,7 +260,7 @@ describe('App', () => {
       configurable: true,
       value: { persist },
     });
-    await saveVault(sampleVault);
+    await saveVault(makeVault());
     render(<App />);
 
     await screen.findByRole('heading', { name: /your context block/i });
@@ -247,7 +268,7 @@ describe('App', () => {
   });
 
   it('shows when the answers were last updated', async () => {
-    await saveVault({ ...sampleVault, updatedAt: Date.now() });
+    await saveVault(makeVault({ stamp: Date.now() }));
     render(<App />);
 
     await screen.findByRole('heading', { name: /your context block/i });
@@ -255,8 +276,8 @@ describe('App', () => {
   });
 
   it('nudges a refresh when answers are older than a month', async () => {
-    // sampleVault.updatedAt is far in the past.
-    await saveVault(sampleVault);
+    // makeVault() default stamp is far in the past.
+    await saveVault(makeVault());
     const user = userEvent.setup();
     render(<App />);
 
@@ -273,7 +294,7 @@ describe('App', () => {
   });
 
   it('shows no refresh nudge when answers are recent', async () => {
-    await saveVault({ ...sampleVault, updatedAt: Date.now() });
+    await saveVault(makeVault({ stamp: Date.now() }));
     render(<App />);
 
     await screen.findByRole('heading', { name: /your context block/i });
@@ -281,7 +302,7 @@ describe('App', () => {
   });
 
   it('install guide copies the SAME text the block screen currently shows', async () => {
-    await saveVault(sampleVault);
+    await saveVault(makeVault());
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {

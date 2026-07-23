@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import type { BlockOptions, Vault } from '../vault/types';
+import type { BlockOptions, Identity, Pack } from '../vault/types';
 import { generateContextBlock } from '../vault/generateContextBlock';
 import { copyToClipboard } from './copyToClipboard';
 
 interface BlockScreenProps {
-  vault: Vault;
+  identity: Identity;
+  pack: Pack;
   options: BlockOptions;
   onOptionsChange: (options: BlockOptions) => void;
   // When composed inside another page (BlockView), drop the full-viewport
@@ -36,7 +37,8 @@ function navigatorCopyKey(): string {
 }
 
 export function BlockScreen({
-  vault,
+  identity,
+  pack,
   options,
   onOptionsChange,
   embedded = false,
@@ -45,7 +47,7 @@ export function BlockScreen({
   const [copyFailed, setCopyFailed] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
-  const text = generateContextBlock(vault, options);
+  const text = generateContextBlock(identity, pack, options);
   const count = text.length;
 
   async function copy() {

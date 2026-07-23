@@ -299,8 +299,8 @@ describe('vaultToBackupJson / parseBackup (v2)', () => {
     }`;
     const restored = parseBackup(json);
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-    expect((restored as Record<string, unknown>).polluted).toBeUndefined();
-    expect((restored.packs[0] as Record<string, unknown>).polluted).toBeUndefined();
+    expect((restored as unknown as Record<string, unknown>).polluted).toBeUndefined();
+    expect((restored.packs[0] as unknown as Record<string, unknown>).polluted).toBeUndefined();
     expect(Object.prototype.hasOwnProperty.call(restored, '__proto__')).toBe(false);
     expect(Object.prototype.hasOwnProperty.call(restored.packs[0], '__proto__')).toBe(false);
   });

@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { BlockOptions, Vault } from './vault/types';
+import type { BlockOptions, Identity, Pack, Vault } from './vault/types';
 import type { OnboardingDraft } from './vault/types';
 import {
   clearVault, loadVault, saveVault,
   saveDraft, loadDraft, clearDraft,
 } from './vault/store';
+import { buildInitialVault } from './vault/packs';
 import { Onboarding } from './onboarding/Onboarding';
 import { Landing } from './landing/Landing';
 import { BlockScreen } from './block/BlockScreen';
@@ -18,6 +19,34 @@ import { downloadBackup, readBackupFile } from './vault/backupIo';
 import { describeLastUpdated, isStale } from './vault/staleness';
 
 type Screen = 'loading' | 'landing' | 'onboarding' | 'edit' | 'block' | 'about';
+
+// Impure shell helpers. crypto.randomUUID is available in browsers and Node 20;
+// fall back defensively in case a runtime lacks it.
+function newId(): string {
+  return globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random()}`;
+}
+
+function activePackOf(vault: Vault): Pack {
+  return vault.packs.find((p) => p.id === vault.activePackId) ?? vault.packs[0];
+}
+
+// Project the vault into the flat draft shape onboarding edits: identity fields
+// plus the active pack's situational fields.
+function vaultToDraft(vault: Vault): OnboardingDraft {
+  const pack = activePackOf(vault);
+  const { identity } = vault;
+  return {
+    name: identity.name,
+    doing: identity.doing,
+    styles: identity.styles,
+    boundaries: identity.boundaries,
+    values: identity.values,
+    people: pack.people,
+    workingOn: pack.workingOn,
+    goals: pack.goals,
+    rightNow: pack.rightNow,
+  };
+}
 
 function AboutLink({ onClick }: { onClick: () => void }) {
   return (
@@ -68,12 +97,14 @@ function BlockView({
     }
   }
 
-  const blockText = generateContextBlock(vault, options);
+  const activePack = activePackOf(vault);
+  const blockText = generateContextBlock(vault.identity, activePack, options);
 
   // Impure shell: Date.now() is allowed here, not in the pure helpers.
+  // Freshness is driven by the active pack's reviewedAt.
   const now = Date.now();
-  const lastUpdated = describeLastUpdated(vault.updatedAt, now);
-  const needsRefresh = isStale(vault.updatedAt, now);
+  const lastUpdated = describeLastUpdated(activePack.reviewedAt, now);
+  const needsRefresh = isStale(activePack.reviewedAt, now);
 
   const headerBtn =
     'min-h-11 rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2';
@@ -160,7 +191,8 @@ function BlockView({
         <VaultReview vault={vault} onEdit={onEdit} embedded />
 
         <BlockScreen
-          vault={vault}
+          identity={vault.identity}
+          pack={activePack}
           options={options}
           onOptionsChange={setOptions}
           embedded
@@ -232,7 +264,7 @@ function App() {
 
   useEffect(() => {
     let active = true;
-    loadVault().then(async (saved) => {
+    loadVault(Date.now(), newId()).then(async (saved) => {
       if (saved) {
         if (!active) return;
         setVault(saved);
@@ -254,9 +286,37 @@ function App() {
     };
   }, []);
 
-  // Impure shell: Date.now() lives here, not in pure modules.
-  async function handleComplete(partial: Omit<Vault, 'updatedAt'>) {
-    const full: Vault = { ...partial, updatedAt: Date.now() };
+  // Impure shell: Date.now() / newId() live here, not in pure modules.
+  // New onboarding (no vault yet) builds a fresh vault; editing merges the draft
+  // into identity + the active pack without disturbing any other packs.
+  async function handleComplete(draft: OnboardingDraft) {
+    const now = Date.now();
+    let full: Vault;
+    if (vault) {
+      const identity: Identity = {
+        name: draft.name,
+        doing: draft.doing,
+        styles: draft.styles,
+        boundaries: draft.boundaries,
+        values: draft.values,
+      };
+      const packs = vault.packs.map((p) =>
+        p.id === vault.activePackId
+          ? {
+              ...p,
+              people: draft.people,
+              workingOn: draft.workingOn,
+              goals: draft.goals,
+              rightNow: draft.rightNow,
+              updatedAt: now,
+              reviewedAt: now,
+            }
+          : p,
+      );
+      full = { identity, packs, activePackId: vault.activePackId, updatedAt: now };
+    } else {
+      full = buildInitialVault(draft, now, newId());
+    }
     await saveVault(full);
     await clearDraft();
     setDraft(null);
@@ -310,7 +370,7 @@ function App() {
   if (screen === 'edit' && vault) {
     return (
       <Onboarding
-        initial={vault}
+        initial={vaultToDraft(vault)}
         onComplete={handleComplete}
         startSection={editSection}
         onCancel={() => setScreen('block')}

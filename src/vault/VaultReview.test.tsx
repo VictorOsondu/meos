@@ -2,17 +2,29 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi } from 'vitest';
 import { VaultReview } from './VaultReview';
-import type { Vault } from './types';
+import type { Pack, Vault } from './types';
 
-function makeVault(overrides: Partial<Vault> = {}): Vault {
+function makeVault(packOverrides: Partial<Pack> = {}): Vault {
   return {
-    name: 'Maria',
-    doing: 'I keep books for small shops.',
-    people: [{ name: 'Tom', who: 'husband' }],
-    workingOn: 'Grow to ten clients.',
-    styles: ['short-direct'],
+    identity: {
+      name: 'Maria',
+      doing: 'I keep books for small shops.',
+      styles: ['short-direct'],
+    },
+    packs: [
+      {
+        id: 'pack-1',
+        label: 'Everyday',
+        people: [{ name: 'Tom', who: 'husband' }],
+        workingOn: 'Grow to ten clients.',
+        include: { name: true, doing: true, howToHelp: true },
+        updatedAt: 0,
+        reviewedAt: 0,
+        ...packOverrides,
+      },
+    ],
+    activePackId: 'pack-1',
     updatedAt: 0,
-    ...overrides,
   };
 }
 

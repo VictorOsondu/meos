@@ -48,6 +48,9 @@ function Card({ section, title, onEdit, headingLevel = 'h2', children }: CardPro
 }
 
 export function VaultReview({ vault, onEdit, embedded = false }: VaultReviewProps) {
+  const { identity } = vault;
+  const pack =
+    vault.packs.find((p) => p.id === vault.activePackId) ?? vault.packs[0];
   const cardHeading = embedded ? 'h3' : 'h2';
   const Wrapper = embedded ? 'section' : 'main';
   const wrapperClass = embedded
@@ -62,19 +65,19 @@ export function VaultReview({ vault, onEdit, embedded = false }: VaultReviewProp
         </Heading>
 
         <div className="flex flex-col gap-4">
-          {(vault.name.trim() || vault.doing.trim()) && (
+          {(identity.name.trim() || identity.doing.trim()) && (
             <Card section="me" title="Me" onEdit={onEdit} headingLevel={cardHeading}>
-              {vault.name.trim() && (
-                <p className="font-medium text-slate-900">{vault.name}</p>
+              {identity.name.trim() && (
+                <p className="font-medium text-slate-900">{identity.name}</p>
               )}
-              {vault.doing.trim() && <p>{vault.doing}</p>}
+              {identity.doing.trim() && <p>{identity.doing}</p>}
             </Card>
           )}
 
-          {vault.people.length > 0 && (
+          {pack.people.length > 0 && (
             <Card section="people" title="My people" onEdit={onEdit} headingLevel={cardHeading}>
               <ul className="flex flex-col gap-1">
-                {vault.people.map((p, i) => (
+                {pack.people.map((p, i) => (
                   <li key={`${p.name}-${i}`}>
                     <span className="font-medium text-slate-900">{p.name}</span>
                     {p.who && <span> — {p.who}</span>}
@@ -84,30 +87,30 @@ export function VaultReview({ vault, onEdit, embedded = false }: VaultReviewProp
             </Card>
           )}
 
-          {(vault.workingOn.trim() || vault.goals?.trim()) && (
+          {(pack.workingOn.trim() || pack.goals?.trim()) && (
             <Card
               section="workingOn"
               title="What I'm working toward"
               onEdit={onEdit}
               headingLevel={cardHeading}
             >
-              {vault.workingOn.trim() && <p>{vault.workingOn}</p>}
-              {vault.goals?.trim() && (
-                <p className="mt-2">{vault.goals}</p>
+              {pack.workingOn.trim() && <p>{pack.workingOn}</p>}
+              {pack.goals?.trim() && (
+                <p className="mt-2">{pack.goals}</p>
               )}
             </Card>
           )}
 
-          {vault.rightNow?.trim() && (
+          {pack.rightNow?.trim() && (
             <Card section="rightNow" title="Right now" onEdit={onEdit} headingLevel={cardHeading}>
-              <p>{vault.rightNow}</p>
+              <p>{pack.rightNow}</p>
             </Card>
           )}
 
-          {vault.styles.length > 0 && (
+          {identity.styles.length > 0 && (
             <Card section="style" title="My style" onEdit={onEdit} headingLevel={cardHeading}>
               <ul className="flex flex-wrap gap-2">
-                {vault.styles.map((s) => (
+                {identity.styles.map((s) => (
                   <li
                     key={s}
                     className="rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700"
@@ -119,15 +122,15 @@ export function VaultReview({ vault, onEdit, embedded = false }: VaultReviewProp
             </Card>
           )}
 
-          {vault.boundaries?.trim() && (
+          {identity.boundaries?.trim() && (
             <Card section="boundaries" title="My boundaries" onEdit={onEdit} headingLevel={cardHeading}>
-              <p>{vault.boundaries}</p>
+              <p>{identity.boundaries}</p>
             </Card>
           )}
 
-          {vault.values?.trim() && (
+          {identity.values?.trim() && (
             <Card section="values" title="What matters to me" onEdit={onEdit} headingLevel={cardHeading}>
-              <p>{vault.values}</p>
+              <p>{identity.values}</p>
             </Card>
           )}
         </div>
