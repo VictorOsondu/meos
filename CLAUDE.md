@@ -5,7 +5,7 @@ them into a plain-text **Context Block** they paste into their own AI (ChatGPT /
 Gemini / any) so it understands their life. Clean-room reimagining of the ideas in
 [LifeOS](https://github.com/danielmiessler/LifeOS) (not a fork; ~0 shared code).
 
-Repo: https://github.com/VictorOsondu/meos (public, branch `master`).
+Repo: <https://github.com/VictorOsondu/meos> (public, branch `master`).
 
 ## Product principles (don't violate these)
 - **Local-first / private.** The vault lives on-device in IndexedDB. There is **no backend,
@@ -19,6 +19,7 @@ Repo: https://github.com/VictorOsondu/meos (public, branch `master`).
 - **"Context Block" is the core feature name — keep it.** Only "MeOS" is the brand.
 
 ## Commands
+
 ```bash
 npm run dev        # vite dev server (http://localhost:5173)
 npm run build      # tsc + vite build → dist/
